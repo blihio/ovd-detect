@@ -124,10 +124,12 @@ def main():
              "本文针对「输入任意图像与任意文本提示，检测图中全部目标」这一开放词表检测任务，"
              "在小组的四阶段框架（提示词解析—类无关候选生成—多源命名—证据融合）中负责"
              "**定位与评测**环节：实现并对比了四类类无关提议源（G-DINO 通用提示词、"
-             "OpenCV 选择性搜索、SAM 自动掩码、三源混合），在 130 张长尾类别测试集上"
-             "建立了 IoU=0.5 的提议召回率评测协议；同时完成闭集 YOLOv8、G-DINO、OWLv2 "
-             f"三组基线的复现与耗时标定。实验表明：闭集模型在 9 个长尾类上的 mAP_rare 为 "
-             f"{fmt(m(closed, 'mAP_rare'), 3)}，G-DINO 基线为 {fmt(m(gd, 'mAP_rare'), 3)}；"
+             "OpenCV 选择性搜索、SAM 自动掩码、三源混合），在 100 张正式测试集"
+             "（136 个标注框、15 个类别、4 个稀有类）上建立了 IoU=0.5 的提议召回率评测协议；"
+             f"同时完成闭集 YOLOv8、G-DINO、OWLv2 三组基线的复现与耗时标定。"
+             f"实验表明：闭集模型在 4 个稀有类上的 mAP_rare 为 "
+             f"{fmt(m(closed, 'mAP_rare'), 3)}，G-DINO 基线为 {fmt(m(gd, 'mAP_rare'), 3)}，"
+             f"本组融合方案为 {fmt(m(full, 'mAP_rare'), 3)}；"
              f"混合提议的召回率达到 {fmt(P.get('hybrid', {}).get('recall'), 3)}，"
              f"较仅用检测器框（{fmt(P.get('detector_prompt', {}).get('recall'), 3)}）"
              f"提升 {fmt(_gain(P), 3)}，并据此定位了系统的召回瓶颈。")
@@ -236,14 +238,13 @@ def main():
     # ---------------- 4.1 实验设置
     n_img = (full or gd or closed or {}).get("num_images", "—")
     set_text(ps[41],
-             f"数据集：由于 issue #2 的正式测试集尚未交付，本文先使用 LVIS v1 长尾子集"
-             f"作为临时评测集（`docs/TESTSET_LVIS.md`）：{n_img} 幅图像、239 个标注框、"
-             f"16 个类别，其中 9 个类别（wrench / screwdriver / projector / ladder / "
-             f"microphone / printer / wall socket / camera / speaker）不在 COCO 80 类中，"
-             f"作为 mAP_rare 的统计对象。评价指标：mAP@0.5、mAP_common、mAP_rare、"
-             f"单图延迟与提议召回率（IoU=0.5）。对比方法：闭集 YOLOv8s、Grounding DINO tiny、"
-             f"OWLv2-base，三者使用同一提示词与同一分数阈值 0.30。硬件：RTX 3060 Laptop 6GB，"
-             f"fp16 推理。")
+             f"数据集：{n_img} 张正式测试集（issue #2 交付，`data/testset/annotations.json`），"
+             f"共 136 个标注框、15 个类别，其中 drone / parcel locker / oscilloscope / "
+             f"fire extinguisher 四类标记为稀有类，作为 mAP_rare 的统计对象。"
+             f"评价指标：mAP@0.5、mAP_common、mAP_rare、单图延迟与提议召回率（IoU=0.5）。"
+             f"对比方法：闭集 YOLOv8s、Grounding DINO tiny、OWLv2-base，三者使用同一套提示词；"
+             f"G-DINO/YOLO 的分数阈值 0.30，OWLv2 用其常用的 0.10（统一 0.30 会让它输出 0 框）。"
+             f"硬件：RTX 3060 Laptop 6GB，fp16 推理，输入长边 1024。")
 
     # ---------------- 4.2 主结果
     set_text(ps[42], "4.2　主要结果")
@@ -264,7 +265,8 @@ def main():
              f"主结果见表 1。三个结论：\n"
              f"（1）**闭集模型的 mAP_rare 为 {fmt(m(closed, 'mAP_rare'), 3)}**，"
              f"而 mAP_common 仍有 {fmt(m(closed, 'mAP_common'), 3)}——说明不是阈值或后处理"
-             f"的问题，而是类别集合本身不匹配：9 个长尾类根本不在 COCO 的 80 类输出空间里。\n"
+             f"的问题，而是类别集合本身不匹配：drone / parcel locker / oscilloscope / "
+             f"fire extinguisher 这 4 个稀有类根本不在 COCO 的 80 类输出空间里。\n"
              f"（2）开放词表基线 G-DINO 把 mAP_rare 提到 {fmt(m(gd, 'mAP_rare'), 3)}，"
              f"代价是单图延迟从 {fmt((closed or {}).get('avg_latency_s'), 3)}s 涨到 "
              f"{fmt((gd or {}).get('avg_latency_s'), 3)}s。\n"
@@ -311,19 +313,25 @@ def main():
     analysis = (
         f"由表 2 可见：\n"
         f"（1）仅用「检测器 + 类别提示词」的框，召回率已有 "
-        f"{fmt(P.get('detector_prompt', {}).get('recall'), 3)}，但平均只有 "
+        f"{fmt(P.get('detector_prompt', {}).get('recall'), 3)}，平均只有 "
         f"{fmt(P.get('detector_prompt', {}).get('avg_boxes'), 1)} 个框——它其实是"
-        f"「用类别名换召回」，一旦类别名不在模型词表内就会失效，这正是开放词表要解决的问题。\n"
-        f"（2）G-DINO 通用提示词只有 {fmt(P.get('gdino', {}).get('recall'), 3)} 的召回，"
-        f"比带类别提示低约 0.006，说明 G-DINO 的定位能力对提示词不敏感——"
-        f"「去类别化」在这套模型上几乎是免费的，这是定位与识别解耦可行的直接证据。\n"
-        f"（3）SAM 的召回率为 {fmt(P.get('sam', {}).get('recall'), 3)}，"
-        f"选择性搜索为 {fmt(P.get('selective_search', {}).get('recall'), 3)}；"
-        f"二者互补性强：SAM 偏显著物体、选择性搜索偏纹理区域，但后者的框按面积降序保留，"
-        f"小目标容易被 300 框预算挤掉。\n"
+        f"「用类别名换召回」，一旦类别名不在模型词表内就会失效（闭集模型就是这样），"
+        f"这正是开放词表要解决的问题。\n"
+        f"（2）G-DINO 通用提示词的召回为 {fmt(P.get('gdino', {}).get('recall'), 3)}，"
+        f"比带类别提示只低约 0.03，说明 G-DINO 的定位能力对提示词不敏感——"
+        f"「去类别化」在这套模型上代价很小，这是定位与识别解耦可行的直接证据。\n"
+        f"（3）选择性搜索召回 {fmt(P.get('selective_search', {}).get('recall'), 3)}，"
+        f"但平均要 {fmt(P.get('selective_search', {}).get('avg_boxes'), 0)} 个框、"
+        f"{fmt(P.get('selective_search', {}).get('avg_time_s'), 1)} 秒/张；"
+        f"SAM 只有 {fmt(P.get('sam', {}).get('recall'), 3)}，"
+        f"原因是测试图分辨率高（1280×1670）、目标在缩放后变小，"
+        f"`points_per_side=16` 的点网格过于稀疏，掩码容易漏掉中小目标。\n"
         f"（4）混合提议达到 {fmt(P.get('hybrid', {}).get('recall'), 3)}，"
-        f"比检测器框提升 {fmt(_gain(P), 3)}，说明提议阶段确实还有提升空间，"
-        f"但代价是耗时 4.4s/张（约为检测器框的 9 倍），且多出来的框需要下游命名与融合来消化。")
+        f"比检测器框提升 {fmt(_gain(P), 3)}，但耗时 "
+        f"{fmt(P.get('hybrid', {}).get('avg_time_s'), 1)} 秒/张。"
+        f"这说明：在本测试集上「定位」已接近饱和（0.94→0.99），"
+        f"瓶颈已经转移到命名与拒识（见 4.4 的失败归因），"
+        f"继续堆提议源的性价比很低。")
     ps[46].insert_paragraph_before(analysis.replace("**", "").replace("`", ""))
 
     # ---------------- 4.4 失败案例
@@ -339,13 +347,13 @@ def main():
              f"三类典型失败如下：\n"
              f"① **词表命名置信度饱和**：CLIP 检索返回的是「相似度 × logit_scale」，"
              f"不同类别的分数尺度不可比；融合层又用 margin 做 sigmoid，结果几乎所有候选都"
-             f"逼近 1.0，拒识阈值形同虚设，表现为大量背景误检。改进方向是按源做温度缩放"
-             f"（issue #6）。\n"
-             f"② **小目标漏检**：数据集中约 47% 的 GT 框面积小于图像面积的 1%，"
-             f"SAM 在 640 分辨率下对这类目标的掩码容易碎裂，经典提议又会在大面积框的 NMS "
-             f"中被裁掉，最终表现为漏检。\n"
-             f"③ **类别混淆**：wrench 与 screwdriver、speaker 与 printer 等外形相近的类别，"
-             f"CLIP 区域特征区分度不足，框对了但名字错。")
+             f"逼近 1.0，拒识阈值形同虚设，表现为大量背景误检（本次统计中占错误的多数）。"
+             f"改进方向是按源做温度缩放（issue #6）。\n"
+             f"② **漏检**：正式测试集里目标普遍较大（小目标只占 GT 的 6%），"
+             f"漏检主要来自遮挡、截断与极端长宽比（三脚架、白板等），"
+             f"SAM 的点网格在 1280 分辨率缩放到 1024 后偏稀疏，细长目标容易丢。\n"
+             f"③ **类别混淆**：headphone / book / backpack 等「桌面小物」在 CLIP 空间里距离较近，"
+             f"区域裁剪又只保留 5% 上下文，导致框对了但名字错。")
 
     # 插入四联图与失败案例图（放在 4.4 正文之后、5 总结之前）
     vis = os.path.join(args.results, "vis", "compare.jpg")
@@ -369,13 +377,15 @@ def main():
     set_text(ps[50],
              f"本文围绕开放词表检测中的「定位」环节，实现并系统比较了检测器框、选择性搜索、"
              f"SAM 与混合提议四类方案，建立了与类别无关的提议召回率评测协议，并完成三组"
-             f"基线的复现与耗时标定。结论是：闭集检测器在长尾类别上确实完全失效"
+             f"基线的复现与耗时标定。结论是：闭集检测器在稀有类别上确实完全失效"
              f"（mAP_rare={fmt(m(closed, 'mAP_rare'), 3)}）；类无关提议的召回率直接决定系统上限，"
              f"混合提议可把召回率从 {fmt(P.get('gdino', {}).get('recall'), 3)} 提升到 "
-             f"{fmt(P.get('hybrid', {}).get('recall'), 3)}。本工作的局限在于：临时测试集"
-             f"并非课程要求的校园实拍数据、SAM 推理较慢（约 1.5s/张）、且下游命名模块的"
-             f"置信度未校准，导致融合后的精度偏低。后续可从「更轻的提议模型 + 召回率约束的"
-             f"预算分配 + 分源置信度校准」三个方向改进。")
+             f"{fmt(P.get('hybrid', {}).get('recall'), 3)}；而融合方案把 mAP_rare 从基线的 "
+             f"{fmt(m(gd, 'mAP_rare'), 3)} 提到 {fmt(m(full, 'mAP_rare'), 3)}，"
+             f"说明混合提议的收益确实能传导到下游。本工作的局限在于：SAM 推理较慢"
+             f"（约 1.6s/张）、混合提议 4.4s/张难以实时，且下游命名模块的置信度未校准，"
+             f"导致误检偏多、整体 mAP 没有超过 OWLv2。后续可从「更轻的提议模型 + "
+             f"召回率约束的预算分配 + 分源置信度校准」三个方向改进。")
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     doc.save(args.out)
