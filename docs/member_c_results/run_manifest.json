@@ -1,0 +1,33 @@
+{
+  "started_utc": "2026-12-07T16:37:52.185154+00:00",
+  "identity": {
+    "data_sha256": "e03a7b56bfd1ea1d1e375ae0d06f92f34882d22112f3699bdca6f5277a122f70",
+    "model_root": "D:\\Codex\\ovd-detect\\models",
+    "sources": {
+      "ovd\\__init__.py": "6085da25423c2dcf5424092511d331dce1853315afed7aa93b0df77e630c153d",
+      "ovd\\attributes.py": "f230c64faceb9f12fbb61c9a3c032b40c157917e1f94cee0f9b2b40144b2c909",
+      "ovd\\calibration.py": "e931ad3b0a8d87e1a1d732df4632fd13f023861d8d3d0586b63c23c3c3f52162",
+      "ovd\\dataset.py": "3b91684d473e728e874102c1089a4f9b4daee7cf420133b4a9e3c2aae2183c4c",
+      "ovd\\detectors.py": "d8c4819bf52dce7780fbda48bee85e099cb063623453e5a44403da9dd81cab85",
+      "ovd\\experiments.py": "bd8a86a394616ed3762b31687d620bc0b2dace7bd2c1b585d54d5547007bc039",
+      "ovd\\fusion.py": "5f33a6b00ad4bd2319a6abab75834c5f3071f190669f7d32a2c2c98778158b53",
+      "ovd\\hierarchy.py": "aee1d49c6f84cfa797cb08b17049bb47799dd290ec7ccc8bbaf599987a00b076",
+      "ovd\\lexicon.py": "2fbe55cf9abc3f0179118e60f64786c6d167e3d8c3d5f7157069762488b24e82",
+      "ovd\\metrics.py": "4749a821ea4fee03577b551913a654a5672a23aedc7d279d268d8090163d9d8c",
+      "ovd\\naming.py": "56a4554688ef7e3e6b6bdcfdcfb02470d90ef4efe978f7aa2e92f513aad1e48e",
+      "ovd\\pipeline.py": "5ee9b530726904fc0f9ce4367abc8d03b6cff6db90ab75e3942a271bc6428dc7",
+      "ovd\\prompt_parser.py": "43194087ef88068e76b53df7853d0eeda44975bb6c3eb0c33f24f18c96484e4a",
+      "ovd\\visualize.py": "9e51c0bba350968a0f33c92e4d7b100c077ff31908eaf31dc6bf904450477a6a",
+      "run_eval.py": "c09531a5a3381e573a38a81bbafa6dc1c9938532c997d13f43def8fcf8d10b63",
+      "tools\\tune_naming_fusion.py": "ebdc93558ea1097f8372672cae5239d32f06317bf6ee726d25fca1c82a8dcafa",
+      "tools\\run_member_c.py": "f45497dbcc4cbbd3ccde67d6a6974552241785dd757c3e4767859fd20a9fcc71"
+    },
+    "precision": "fp16",
+    "detector_max_side": 512,
+    "seed": 42,
+    "unknown_labels": [
+      "bicycle",
+      "fire extinguisher"
+    ]
+  }
+}

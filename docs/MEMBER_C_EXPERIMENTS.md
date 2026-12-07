@@ -1,15 +1,31 @@
 # C：命名校准、融合与拒识实验
 
-对应 GitHub #6、#8；个人报告初稿见 [MEMBER_C_REPORT.md](MEMBER_C_REPORT.md)。
+对应 GitHub #6、#8；个人报告见 [MEMBER_C_REPORT.md](MEMBER_C_REPORT.md)。
 
 ## 当前状态
 
-已完成代码、纯逻辑回归测试和实验工具。组长的图片、标注及共享权重尚未收到，
-因此没有真实 mAP、校准曲线、unknown 案例或 GPU 推理耗时，不能关闭实验验收项。
-测试中的人工构造数组只用于验证程序，不作为课程实验结果。
+2026-12-08 已完成真实 GPU 实验：固定 30 张验证、70 张测试，比较 100/182/500 类、
+三种融合策略、校准与逐源消融，并核对 unknown 正确/错误决定各三个案例。
+结果、完整 logits 缓存和模型版本见 [member_c_results](member_c_results/README.md)，
+实验预设见 [MEMBER_C_PROTOCOL.md](MEMBER_C_PROTOCOL.md)。
 
-本机已确认 RTX 3050 Laptop GPU（4096 MiB）、驱动 572.83、Python 3.10.10。
-当前运行代码的 Python 未安装 torch/transformers；有显卡不等于 PyTorch 已能使用 CUDA。
+500 类校准融合测试 mAP=0.4141，检测器缓存基线=0.2983；温度缩放没有提高 mAP，
+未知类实验也存在已知区域误拒率 66.2% 的限制，报告完整保留这些结果。
+这些指标来自组长的模型预标数据，数据问题见 [核对记录](MEMBER_C_DATA_REVIEW.md)。
+
+本机 RTX 3050 Laptop GPU（4096 MiB），CUDA 已可用。独立环境、三个模型、安装包、
+下载临时文件与原始日志均在 `D:\Codex\ovd-detect`。PyTorch=2.6.0+cu124，
+torchvision=0.21.0+cu124，transformers=4.57.1。测试数组仅用于回归，不混入实验结果。
+
+本次完整运行命令（脚本包含原始清单、环境及源码哈希，支持完成项续跑）：
+
+```powershell
+$env:TEMP="D:\Codex\ovd-detect\tmp"
+$env:TMP=$env:TEMP
+$env:HF_HOME="D:\Codex\ovd-detect\hf-cache"
+$env:TORCH_HOME="D:\Codex\ovd-detect\torch-cache"
+& "D:\Codex\ovd-detect\venv\Scripts\python.exe" tools/run_member_c.py --data data/testset/annotations.json --model-root D:/Codex/ovd-detect/models --out D:/Codex/ovd-detect/results/member_c
+```
 
 ## 1. 检查环境
 
@@ -139,5 +155,6 @@ max 使用 max(w·p)，weighted_mean 使用 Σ(w·p)/Σw，noisy_or 使用 1−�
 三者统一乘一致性增益并截断至 1；这些是融合分数，不保证已校准。
 同源重复证据只计一次，只有获胜类别的支持框参与坐标融合；参数实验不会修改缓存对象。
 
-尚待数据到齐后的验收：真实校准对照和可靠性图、100/182/500 曲线、三种融合策略表、
-阈值选择依据、unknown 正确/错误各三例、逐源消融、GPU 单图推理和耗时记录。
+上述实验验收均已运行并保存。未知类案例中仅有一个漏拒区域，因此三个错误决定由
+一个未知漏拒、两个已知误拒组成；未知 GT 只有八个，不能作大规模泛化结论。
+后续人工修订统一 GT 后需另行重跑；封面姓名、学号和组号由本人补填。

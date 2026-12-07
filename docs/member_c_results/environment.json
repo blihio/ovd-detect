@@ -1,0 +1,22 @@
+{
+  "python": "3.10.10 (tags/v3.10.10:aad5f6a, Feb  7 2023, 17:20:36) [MSC v.1929 64 bit (AMD64)]",
+  "executable": "D:\\Codex\\ovd-detect\\venv\\Scripts\\python.exe",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "numpy": "1.24.3",
+    "Pillow": "10.2.0",
+    "torch": "2.6.0+cu124",
+    "torchvision": "0.21.0+cu124",
+    "transformers": "4.57.1",
+    "matplotlib": "3.10.9"
+  },
+  "cuda_available": true,
+  "torch_cuda": "12.4",
+  "cuda_devices": [
+    {
+      "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "total_memory_bytes": 4294443008
+    }
+  ],
+  "nvidia_smi": "NVIDIA GeForce RTX 3050 Laptop GPU, 4096 MiB, 572.83"
+}

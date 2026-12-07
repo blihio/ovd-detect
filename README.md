@@ -141,7 +141,8 @@ docs/
 
 成员 C 的温度校准、三种融合策略、100/182/500 类词表实验与逐源消融入口见
 [命名校准与融合实验说明](docs/MEMBER_C_EXPERIMENTS.md)。
-个人报告初稿见 [MEMBER_C_REPORT.md](docs/MEMBER_C_REPORT.md)，真实数字待统一数据到齐后填写。
+个人报告见 [MEMBER_C_REPORT.md](docs/MEMBER_C_REPORT.md)，2026-12-08 已补齐真实实验、图表和六个拒识案例；
+原始 logits、配置与模型版本见 [member_c_results](docs/member_c_results/README.md)。
 新旧实验比较前须重跑评测：现已修复跨图片匹配和 `--limit` 的 GT 范围问题。
 
 1. 中英映射靠内置词表（`ZH2EN` 约 100 词），生僻中文需翻译兜底

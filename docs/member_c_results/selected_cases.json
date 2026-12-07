@@ -1,0 +1,236 @@
+[
+  {
+    "id": "C1",
+    "kind": "unknown_rejected",
+    "image_id": "0034_bicycle.jpg",
+    "gt": {
+      "image_id": "0034_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        0.1,
+        2.7,
+        1059.3,
+        850.7
+      ]
+    },
+    "prediction": {
+      "image_id": "0034_bicycle.jpg",
+      "label": "unknown",
+      "box": [
+        1.7347335815429688,
+        5.671789646148682,
+        1113.5101318359375,
+        849.53759765625
+      ],
+      "score": 0.496,
+      "meta": {
+        "votes": 1,
+        "sources": [
+          "caption"
+        ],
+        "raw": {
+          "caption": 0.496
+        },
+        "n_cluster": 2,
+        "strategy": "noisy_or",
+        "reason": "score=0.496<0.7",
+        "original_label": "road"
+      }
+    }
+  },
+  {
+    "id": "C2",
+    "kind": "unknown_rejected",
+    "image_id": "0092_fire_extinguisher.jpg",
+    "gt": {
+      "image_id": "0092_fire_extinguisher.jpg",
+      "label": "fire extinguisher",
+      "box": [
+        295.9,
+        29.6,
+        793.6,
+        1382.7
+      ]
+    },
+    "prediction": {
+      "image_id": "0092_fire_extinguisher.jpg",
+      "label": "unknown",
+      "box": [
+        296.42352294921875,
+        29.70523452758789,
+        794.6719360351562,
+        1384.8521728515625
+      ],
+      "score": 0.5261294135956317,
+      "meta": {
+        "votes": 1,
+        "sources": [
+          "lexicon"
+        ],
+        "raw": {
+          "lexicon": 0.5261294135956317
+        },
+        "n_cluster": 2,
+        "strategy": "noisy_or",
+        "reason": "score=0.526<0.7",
+        "original_label": "fire hydrant"
+      }
+    }
+  },
+  {
+    "id": "C3",
+    "kind": "unknown_rejected",
+    "image_id": "0094_fire_extinguisher.jpg",
+    "gt": {
+      "image_id": "0094_fire_extinguisher.jpg",
+      "label": "fire extinguisher",
+      "box": [
+        516.3,
+        539.8,
+        747.4,
+        1480.0
+      ]
+    },
+    "prediction": {
+      "image_id": "0094_fire_extinguisher.jpg",
+      "label": "unknown",
+      "box": [
+        514.9819946289062,
+        538.477294921875,
+        747.9830932617188,
+        1479.005859375
+      ],
+      "score": 0.496,
+      "meta": {
+        "votes": 1,
+        "sources": [
+          "caption"
+        ],
+        "raw": {
+          "caption": 0.496
+        },
+        "n_cluster": 2,
+        "strategy": "noisy_or",
+        "reason": "score=0.496<0.7",
+        "original_label": "table"
+      }
+    }
+  },
+  {
+    "id": "E1",
+    "kind": "unknown_accepted",
+    "image_id": "0033_bicycle.jpg",
+    "gt": {
+      "image_id": "0033_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        305.5,
+        4.3,
+        1112.4,
+        958.5
+      ]
+    },
+    "prediction": {
+      "image_id": "0033_bicycle.jpg",
+      "label": "bicycle rack",
+      "box": [
+        351.5704650878906,
+        4.803714752197266,
+        1111.440185546875,
+        957.50146484375
+      ],
+      "score": 0.8529256421632285,
+      "meta": {
+        "votes": 1,
+        "sources": [
+          "lexicon"
+        ],
+        "raw": {
+          "lexicon": 0.8529256421632285
+        },
+        "n_cluster": 2,
+        "strategy": "noisy_or"
+      }
+    }
+  },
+  {
+    "id": "E2",
+    "kind": "known_rejected",
+    "image_id": "0048_headphone.jpg",
+    "gt": {
+      "image_id": "0048_headphone.jpg",
+      "label": "headphone",
+      "box": [
+        240.6,
+        140.9,
+        1108.3,
+        1845.4
+      ]
+    },
+    "prediction": {
+      "image_id": "0048_headphone.jpg",
+      "label": "unknown",
+      "box": [
+        119.77638244628906,
+        138.62677001953125,
+        1111.106201171875,
+        2004.628662109375
+      ],
+      "score": 0.6609661793306089,
+      "meta": {
+        "votes": 2,
+        "sources": [
+          "caption",
+          "lexicon"
+        ],
+        "raw": {
+          "caption": 0.496,
+          "lexicon": 0.20809195405953984
+        },
+        "n_cluster": 2,
+        "strategy": "noisy_or",
+        "reason": "score=0.661<0.7",
+        "original_label": "headphone"
+      }
+    }
+  },
+  {
+    "id": "E3",
+    "kind": "known_rejected",
+    "image_id": "0076_whiteboard.jpg",
+    "gt": {
+      "image_id": "0076_whiteboard.jpg",
+      "label": "whiteboard",
+      "box": [
+        5.1,
+        35.5,
+        1008.9,
+        958.3
+      ]
+    },
+    "prediction": {
+      "image_id": "0076_whiteboard.jpg",
+      "label": "unknown",
+      "box": [
+        2.5211715698242188,
+        28.960161209106445,
+        1025.23193359375,
+        957.6510009765624
+      ],
+      "score": 0.6611944905361217,
+      "meta": {
+        "votes": 1,
+        "sources": [
+          "lexicon"
+        ],
+        "raw": {
+          "lexicon": 0.6611944905361217
+        },
+        "n_cluster": 1,
+        "strategy": "noisy_or",
+        "reason": "score=0.661<0.7",
+        "original_label": "whiteboard"
+      }
+    }
+  }
+]
