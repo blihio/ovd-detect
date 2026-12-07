@@ -1,0 +1,2119 @@
+{
+  "images": [
+    {
+      "id": "0000_cup.jpg",
+      "file": "images/0000_cup.jpg",
+      "width": 1280,
+      "height": 1670
+    },
+    {
+      "id": "0001_cup.jpg",
+      "file": "images/0001_cup.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0001_oscilloscope.jpg",
+      "file": "images/0001_oscilloscope.jpg",
+      "width": 1280,
+      "height": 276
+    },
+    {
+      "id": "0002_cup.jpg",
+      "file": "images/0002_cup.jpg",
+      "width": 1280,
+      "height": 2264
+    },
+    {
+      "id": "0002_oscilloscope.jpg",
+      "file": "images/0002_oscilloscope.jpg",
+      "width": 1280,
+      "height": 305
+    },
+    {
+      "id": "0003_cup.jpg",
+      "file": "images/0003_cup.jpg",
+      "width": 1280,
+      "height": 1796
+    },
+    {
+      "id": "0003_oscilloscope.jpg",
+      "file": "images/0003_oscilloscope.jpg",
+      "width": 1280,
+      "height": 280
+    },
+    {
+      "id": "0003_parcel_locker.jpg",
+      "file": "images/0003_parcel_locker.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0004_cup.jpg",
+      "file": "images/0004_cup.jpg",
+      "width": 1280,
+      "height": 1699
+    },
+    {
+      "id": "0004_oscilloscope.png",
+      "file": "images/0004_oscilloscope.png",
+      "width": 1280,
+      "height": 1047
+    },
+    {
+      "id": "0004_parcel_locker.jpg",
+      "file": "images/0004_parcel_locker.jpg",
+      "width": 1280,
+      "height": 1930
+    },
+    {
+      "id": "0005_cup.jpg",
+      "file": "images/0005_cup.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0005_parcel_locker.jpg",
+      "file": "images/0005_parcel_locker.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0006_cup.jpg",
+      "file": "images/0006_cup.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0006_parcel_locker.jpg",
+      "file": "images/0006_parcel_locker.jpg",
+      "width": 1280,
+      "height": 851
+    },
+    {
+      "id": "0007_cup.jpg",
+      "file": "images/0007_cup.jpg",
+      "width": 1280,
+      "height": 915
+    },
+    {
+      "id": "0007_drone.jpg",
+      "file": "images/0007_drone.jpg",
+      "width": 1280,
+      "height": 914
+    },
+    {
+      "id": "0008_drone.jpg",
+      "file": "images/0008_drone.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0008_laptop.png",
+      "file": "images/0008_laptop.png",
+      "width": 668,
+      "height": 942
+    },
+    {
+      "id": "0009_drone.jpg",
+      "file": "images/0009_drone.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0009_laptop.jpg",
+      "file": "images/0009_laptop.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0010_drone.jpg",
+      "file": "images/0010_drone.jpg",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "0010_laptop.jpg",
+      "file": "images/0010_laptop.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0011_drone.jpg",
+      "file": "images/0011_drone.jpg",
+      "width": 1280,
+      "height": 854
+    },
+    {
+      "id": "0011_laptop.jpg",
+      "file": "images/0011_laptop.jpg",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "0012_laptop.jpg",
+      "file": "images/0012_laptop.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0013_laptop.jpg",
+      "file": "images/0013_laptop.jpg",
+      "width": 1280,
+      "height": 852
+    },
+    {
+      "id": "0014_laptop.jpg",
+      "file": "images/0014_laptop.jpg",
+      "width": 1280,
+      "height": 854
+    },
+    {
+      "id": "0015_laptop.jpg",
+      "file": "images/0015_laptop.jpg",
+      "width": 1280,
+      "height": 852
+    },
+    {
+      "id": "0016_chair.jpg",
+      "file": "images/0016_chair.jpg",
+      "width": 1280,
+      "height": 1700
+    },
+    {
+      "id": "0017_chair.jpg",
+      "file": "images/0017_chair.jpg",
+      "width": 1280,
+      "height": 1447
+    },
+    {
+      "id": "0018_chair.jpg",
+      "file": "images/0018_chair.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0019_chair.jpg",
+      "file": "images/0019_chair.jpg",
+      "width": 1280,
+      "height": 1897
+    },
+    {
+      "id": "0020_chair.jpg",
+      "file": "images/0020_chair.jpg",
+      "width": 1280,
+      "height": 1609
+    },
+    {
+      "id": "0021_chair.jpg",
+      "file": "images/0021_chair.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0022_chair.jpg",
+      "file": "images/0022_chair.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0023_chair.jpg",
+      "file": "images/0023_chair.jpg",
+      "width": 617,
+      "height": 709
+    },
+    {
+      "id": "0024_backpack.jpg",
+      "file": "images/0024_backpack.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0025_backpack.jpg",
+      "file": "images/0025_backpack.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0026_backpack.jpg",
+      "file": "images/0026_backpack.jpg",
+      "width": 1280,
+      "height": 1523
+    },
+    {
+      "id": "0027_backpack.jpg",
+      "file": "images/0027_backpack.jpg",
+      "width": 1280,
+      "height": 1280
+    },
+    {
+      "id": "0028_backpack.jpg",
+      "file": "images/0028_backpack.jpg",
+      "width": 536,
+      "height": 372
+    },
+    {
+      "id": "0029_backpack.jpg",
+      "file": "images/0029_backpack.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0030_backpack.png",
+      "file": "images/0030_backpack.png",
+      "width": 1280,
+      "height": 1276
+    },
+    {
+      "id": "0031_backpack.jpg",
+      "file": "images/0031_backpack.jpg",
+      "width": 1280,
+      "height": 2133
+    },
+    {
+      "id": "0032_bicycle.jpg",
+      "file": "images/0032_bicycle.jpg",
+      "width": 1280,
+      "height": 874
+    },
+    {
+      "id": "0033_bicycle.jpg",
+      "file": "images/0033_bicycle.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0034_bicycle.jpg",
+      "file": "images/0034_bicycle.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0035_bicycle.jpg",
+      "file": "images/0035_bicycle.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0036_bicycle.jpg",
+      "file": "images/0036_bicycle.jpg",
+      "width": 1280,
+      "height": 850
+    },
+    {
+      "id": "0037_bicycle.jpg",
+      "file": "images/0037_bicycle.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0038_bicycle.jpg",
+      "file": "images/0038_bicycle.jpg",
+      "width": 1280,
+      "height": 837
+    },
+    {
+      "id": "0039_bicycle.jpg",
+      "file": "images/0039_bicycle.jpg",
+      "width": 1280,
+      "height": 851
+    },
+    {
+      "id": "0040_book.jpg",
+      "file": "images/0040_book.jpg",
+      "width": 1067,
+      "height": 736
+    },
+    {
+      "id": "0042_book.jpg",
+      "file": "images/0042_book.jpg",
+      "width": 1280,
+      "height": 1233
+    },
+    {
+      "id": "0043_book.png",
+      "file": "images/0043_book.png",
+      "width": 531,
+      "height": 817
+    },
+    {
+      "id": "0044_book.jpg",
+      "file": "images/0044_book.jpg",
+      "width": 414,
+      "height": 296
+    },
+    {
+      "id": "0045_book.jpg",
+      "file": "images/0045_book.jpg",
+      "width": 960,
+      "height": 1358
+    },
+    {
+      "id": "0046_book.jpg",
+      "file": "images/0046_book.jpg",
+      "width": 912,
+      "height": 1499
+    },
+    {
+      "id": "0047_book.jpg",
+      "file": "images/0047_book.jpg",
+      "width": 1280,
+      "height": 851
+    },
+    {
+      "id": "0048_headphone.jpg",
+      "file": "images/0048_headphone.jpg",
+      "width": 1280,
+      "height": 2014
+    },
+    {
+      "id": "0049_headphone.jpg",
+      "file": "images/0049_headphone.jpg",
+      "width": 1280,
+      "height": 1973
+    },
+    {
+      "id": "0050_headphone.jpg",
+      "file": "images/0050_headphone.jpg",
+      "width": 1280,
+      "height": 913
+    },
+    {
+      "id": "0052_headphone.jpg",
+      "file": "images/0052_headphone.jpg",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "0053_headphone.jpeg",
+      "file": "images/0053_headphone.jpeg",
+      "width": 1280,
+      "height": 850
+    },
+    {
+      "id": "0054_headphone.jpeg",
+      "file": "images/0054_headphone.jpeg",
+      "width": 1000,
+      "height": 667
+    },
+    {
+      "id": "0055_headphone.jpg",
+      "file": "images/0055_headphone.jpg",
+      "width": 1280,
+      "height": 850
+    },
+    {
+      "id": "0056_traffic_light.jpg",
+      "file": "images/0056_traffic_light.jpg",
+      "width": 640,
+      "height": 480
+    },
+    {
+      "id": "0057_traffic_light.jpg",
+      "file": "images/0057_traffic_light.jpg",
+      "width": 1280,
+      "height": 2048
+    },
+    {
+      "id": "0058_traffic_light.jpg",
+      "file": "images/0058_traffic_light.jpg",
+      "width": 1280,
+      "height": 1920
+    },
+    {
+      "id": "0059_traffic_light.jpg",
+      "file": "images/0059_traffic_light.jpg",
+      "width": 480,
+      "height": 640
+    },
+    {
+      "id": "0060_traffic_light.jpg",
+      "file": "images/0060_traffic_light.jpg",
+      "width": 1280,
+      "height": 576
+    },
+    {
+      "id": "0061_traffic_light.jpg",
+      "file": "images/0061_traffic_light.jpg",
+      "width": 560,
+      "height": 455
+    },
+    {
+      "id": "0062_traffic_light.jpg",
+      "file": "images/0062_traffic_light.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0063_traffic_light.png",
+      "file": "images/0063_traffic_light.png",
+      "width": 1280,
+      "height": 841
+    },
+    {
+      "id": "0064_parcel_locker.jpg",
+      "file": "images/0064_parcel_locker.jpg",
+      "width": 800,
+      "height": 725
+    },
+    {
+      "id": "0065_parcel_locker.jpeg",
+      "file": "images/0065_parcel_locker.jpeg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0066_drone.jpg",
+      "file": "images/0066_drone.jpg",
+      "width": 761,
+      "height": 394
+    },
+    {
+      "id": "0068_projector.jpg",
+      "file": "images/0068_projector.jpg",
+      "width": 1280,
+      "height": 924
+    },
+    {
+      "id": "0071_projector.png",
+      "file": "images/0071_projector.png",
+      "width": 1280,
+      "height": 837
+    },
+    {
+      "id": "0072_projector.jpg",
+      "file": "images/0072_projector.jpg",
+      "width": 1280,
+      "height": 1477
+    },
+    {
+      "id": "0073_projector.jpg",
+      "file": "images/0073_projector.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0074_projector.jpg",
+      "file": "images/0074_projector.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0075_whiteboard.jpg",
+      "file": "images/0075_whiteboard.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0076_whiteboard.jpg",
+      "file": "images/0076_whiteboard.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0077_whiteboard.jpg",
+      "file": "images/0077_whiteboard.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0078_whiteboard.jpg",
+      "file": "images/0078_whiteboard.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0079_whiteboard.png",
+      "file": "images/0079_whiteboard.png",
+      "width": 1280,
+      "height": 950
+    },
+    {
+      "id": "0080_whiteboard.jpg",
+      "file": "images/0080_whiteboard.jpg",
+      "width": 1280,
+      "height": 591
+    },
+    {
+      "id": "0081_whiteboard.jpg",
+      "file": "images/0081_whiteboard.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0082_whiteboard.jpg",
+      "file": "images/0082_whiteboard.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0083_tripod.png",
+      "file": "images/0083_tripod.png",
+      "width": 1280,
+      "height": 1844
+    },
+    {
+      "id": "0084_tripod.jpg",
+      "file": "images/0084_tripod.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0086_tripod.jpg",
+      "file": "images/0086_tripod.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0087_tripod.jpg",
+      "file": "images/0087_tripod.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0090_tripod.jpg",
+      "file": "images/0090_tripod.jpg",
+      "width": 1280,
+      "height": 853
+    },
+    {
+      "id": "0091_fire_extinguisher.jpg",
+      "file": "images/0091_fire_extinguisher.jpg",
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "id": "0092_fire_extinguisher.jpg",
+      "file": "images/0092_fire_extinguisher.jpg",
+      "width": 1280,
+      "height": 1700
+    },
+    {
+      "id": "0093_fire_extinguisher.jpg",
+      "file": "images/0093_fire_extinguisher.jpg",
+      "width": 1280,
+      "height": 1707
+    },
+    {
+      "id": "0094_fire_extinguisher.jpg",
+      "file": "images/0094_fire_extinguisher.jpg",
+      "width": 1280,
+      "height": 1707
+    }
+  ],
+  "annotations": [
+    {
+      "image_id": "0000_cup.jpg",
+      "label": "cup",
+      "box": [
+        118.1,
+        114.4,
+        1191.7,
+        1405.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0001_cup.jpg",
+      "label": "cup",
+      "box": [
+        0.4,
+        321.9,
+        126.6,
+        608.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0001_cup.jpg",
+      "label": "cup",
+      "box": [
+        964.9,
+        375.5,
+        1215.1,
+        661.9
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0001_oscilloscope.jpg",
+      "label": "oscilloscope",
+      "box": [
+        3.1,
+        5.3,
+        1278.3,
+        250.9
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0002_cup.jpg",
+      "label": "cup",
+      "box": [
+        807.9,
+        1886.2,
+        1067.8,
+        2164.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0002_cup.jpg",
+      "label": "cup",
+      "box": [
+        629.4,
+        1769.3,
+        808.2,
+        2056.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0002_oscilloscope.jpg",
+      "label": "oscilloscope",
+      "box": [
+        8.9,
+        64.3,
+        1276.6,
+        276.1
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0003_cup.jpg",
+      "label": "cup",
+      "box": [
+        78.4,
+        419.9,
+        1278.9,
+        1777.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0003_cup.jpg",
+      "label": "cup",
+      "box": [
+        200.4,
+        138.0,
+        940.1,
+        384.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0003_oscilloscope.jpg",
+      "label": "oscilloscope",
+      "box": [
+        100.3,
+        105.2,
+        1254.7,
+        233.3
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0003_oscilloscope.jpg",
+      "label": "oscilloscope",
+      "box": [
+        -0.2,
+        10.3,
+        1279.8,
+        261.6
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0003_parcel_locker.jpg",
+      "label": "parcel locker",
+      "box": [
+        560.9,
+        568.4,
+        845.1,
+        819.9
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0004_cup.jpg",
+      "label": "cup",
+      "box": [
+        112.8,
+        95.1,
+        1115.0,
+        1088.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0004_cup.jpg",
+      "label": "cup",
+      "box": [
+        300.2,
+        972.2,
+        1005.1,
+        1698.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0004_oscilloscope.png",
+      "label": "oscilloscope",
+      "box": [
+        165.4,
+        134.2,
+        1121.6,
+        861.2
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0004_oscilloscope.png",
+      "label": "oscilloscope",
+      "box": [
+        605.4,
+        246.0,
+        669.0,
+        747.1
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0004_parcel_locker.jpg",
+      "label": "parcel locker",
+      "box": [
+        152.6,
+        161.3,
+        1062.8,
+        1464.5
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0005_cup.jpg",
+      "label": "cup",
+      "box": [
+        463.6,
+        217.0,
+        820.2,
+        851.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0005_cup.jpg",
+      "label": "cup",
+      "box": [
+        780.6,
+        213.7,
+        1088.1,
+        852.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0005_parcel_locker.jpg",
+      "label": "parcel locker",
+      "box": [
+        218.9,
+        18.2,
+        1190.6,
+        950.3
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0006_cup.jpg",
+      "label": "cup",
+      "box": [
+        617.9,
+        238.7,
+        923.9,
+        691.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0006_cup.jpg",
+      "label": "cup",
+      "box": [
+        897.1,
+        238.9,
+        1151.6,
+        665.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0006_parcel_locker.jpg",
+      "label": "parcel locker",
+      "box": [
+        2.4,
+        1.5,
+        1275.8,
+        847.3
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0007_cup.jpg",
+      "label": "cup",
+      "box": [
+        44.2,
+        388.8,
+        552.1,
+        844.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0007_drone.jpg",
+      "label": "drone",
+      "box": [
+        409.1,
+        2.6,
+        1259.8,
+        911.1
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0008_drone.jpg",
+      "label": "drone",
+      "box": [
+        816.1,
+        532.8,
+        1012.7,
+        631.4
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0008_drone.jpg",
+      "label": "drone",
+      "box": [
+        597.0,
+        319.8,
+        963.1,
+        585.6
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0008_laptop.png",
+      "label": "laptop",
+      "box": [
+        502.8,
+        3.6,
+        665.8,
+        148.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0009_drone.jpg",
+      "label": "drone",
+      "box": [
+        381.2,
+        48.8,
+        971.6,
+        368.9
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0009_drone.jpg",
+      "label": "drone",
+      "box": [
+        298.4,
+        509.3,
+        1278.4,
+        851.6
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0009_laptop.jpg",
+      "label": "laptop",
+      "box": [
+        -0.2,
+        248.1,
+        1279.7,
+        1703.9
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0010_drone.jpg",
+      "label": "drone",
+      "box": [
+        586.9,
+        203.9,
+        674.0,
+        515.0
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0010_drone.jpg",
+      "label": "drone",
+      "box": [
+        711.3,
+        389.5,
+        1197.3,
+        522.8
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0010_laptop.jpg",
+      "label": "laptop",
+      "box": [
+        26.5,
+        213.9,
+        552.7,
+        557.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0011_drone.jpg",
+      "label": "drone",
+      "box": [
+        719.3,
+        429.8,
+        1178.2,
+        747.0
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0011_laptop.jpg",
+      "label": "laptop",
+      "box": [
+        424.7,
+        353.2,
+        585.8,
+        407.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0012_laptop.jpg",
+      "label": "laptop",
+      "box": [
+        291.9,
+        279.2,
+        1253.2,
+        791.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0013_laptop.jpg",
+      "label": "laptop",
+      "box": [
+        102.5,
+        60.1,
+        438.2,
+        255.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0013_laptop.jpg",
+      "label": "laptop",
+      "box": [
+        261.1,
+        60.7,
+        438.2,
+        212.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0014_laptop.jpg",
+      "label": "laptop",
+      "box": [
+        345.3,
+        1.1,
+        1278.4,
+        852.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0015_laptop.jpg",
+      "label": "laptop",
+      "box": [
+        384.9,
+        580.4,
+        785.9,
+        851.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0015_laptop.jpg",
+      "label": "laptop",
+      "box": [
+        705.2,
+        779.8,
+        982.2,
+        851.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0016_chair.jpg",
+      "label": "chair",
+      "box": [
+        795.4,
+        991.0,
+        1110.8,
+        1494.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0016_chair.jpg",
+      "label": "chair",
+      "box": [
+        714.4,
+        915.4,
+        953.6,
+        1305.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0017_chair.jpg",
+      "label": "chair",
+      "box": [
+        504.9,
+        978.6,
+        887.3,
+        1445.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0017_chair.jpg",
+      "label": "chair",
+      "box": [
+        535.2,
+        747.7,
+        691.3,
+        862.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0018_chair.jpg",
+      "label": "chair",
+      "box": [
+        45.0,
+        596.7,
+        546.6,
+        959.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0019_chair.jpg",
+      "label": "chair",
+      "box": [
+        1042.9,
+        1110.4,
+        1279.6,
+        1658.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0020_chair.jpg",
+      "label": "chair",
+      "box": [
+        54.5,
+        242.5,
+        1185.1,
+        1475.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0021_chair.jpg",
+      "label": "chair",
+      "box": [
+        254.4,
+        395.1,
+        994.1,
+        1430.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0022_chair.jpg",
+      "label": "chair",
+      "box": [
+        51.3,
+        696.3,
+        931.3,
+        1495.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0022_chair.jpg",
+      "label": "chair",
+      "box": [
+        148.6,
+        687.6,
+        277.9,
+        851.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0023_chair.jpg",
+      "label": "chair",
+      "box": [
+        0.0,
+        -0.1,
+        617.0,
+        708.9
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0024_backpack.jpg",
+      "label": "backpack",
+      "box": [
+        494.7,
+        666.4,
+        1031.1,
+        1311.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0025_backpack.jpg",
+      "label": "backpack",
+      "box": [
+        50.1,
+        177.6,
+        1237.9,
+        1635.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0026_backpack.jpg",
+      "label": "backpack",
+      "box": [
+        189.0,
+        261.6,
+        1095.0,
+        1191.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0027_backpack.jpg",
+      "label": "backpack",
+      "box": [
+        281.1,
+        234.3,
+        989.8,
+        1090.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0028_backpack.jpg",
+      "label": "backpack",
+      "box": [
+        81.4,
+        97.4,
+        154.7,
+        175.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0029_backpack.jpg",
+      "label": "backpack",
+      "box": [
+        509.6,
+        151.2,
+        726.0,
+        416.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0029_backpack.jpg",
+      "label": "backpack",
+      "box": [
+        868.4,
+        229.4,
+        933.8,
+        320.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0030_backpack.png",
+      "label": "backpack",
+      "box": [
+        2.6,
+        1.8,
+        1277.0,
+        1272.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0031_backpack.jpg",
+      "label": "backpack",
+      "box": [
+        1.8,
+        116.5,
+        1277.7,
+        1816.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0032_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        83.9,
+        146.0,
+        1013.6,
+        873.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0032_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        937.1,
+        305.1,
+        1278.8,
+        872.9
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0033_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        305.5,
+        4.3,
+        1112.4,
+        958.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0034_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        0.1,
+        2.7,
+        1059.3,
+        850.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0035_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        523.0,
+        1112.0,
+        744.7,
+        1353.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0035_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        390.8,
+        1096.9,
+        629.4,
+        1347.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0036_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        62.4,
+        5.5,
+        1129.1,
+        846.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0036_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        737.8,
+        320.6,
+        1279.3,
+        849.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0037_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        339.2,
+        146.3,
+        1194.3,
+        809.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0038_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        614.0,
+        676.4,
+        741.8,
+        804.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0038_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        806.9,
+        639.0,
+        871.1,
+        715.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0039_bicycle.jpg",
+      "label": "bicycle",
+      "box": [
+        329.6,
+        34.7,
+        993.7,
+        778.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0040_book.jpg",
+      "label": "book",
+      "box": [
+        173.1,
+        237.3,
+        428.6,
+        596.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0040_book.jpg",
+      "label": "book",
+      "box": [
+        675.4,
+        241.1,
+        930.3,
+        599.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0042_book.jpg",
+      "label": "book",
+      "box": [
+        467.5,
+        42.7,
+        1173.3,
+        1231.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0043_book.png",
+      "label": "book",
+      "box": [
+        1.4,
+        0.2,
+        528.5,
+        815.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0044_book.jpg",
+      "label": "book",
+      "box": [
+        0.1,
+        0.6,
+        413.9,
+        293.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0044_book.jpg",
+      "label": "book",
+      "box": [
+        63.7,
+        177.3,
+        142.3,
+        256.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0045_book.jpg",
+      "label": "book",
+      "box": [
+        0.9,
+        -0.4,
+        959.7,
+        1357.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0046_book.jpg",
+      "label": "book",
+      "box": [
+        3.6,
+        5.4,
+        906.7,
+        1491.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0047_book.jpg",
+      "label": "book",
+      "box": [
+        453.7,
+        132.2,
+        837.1,
+        690.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0048_headphone.jpg",
+      "label": "headphone",
+      "box": [
+        240.6,
+        140.9,
+        1108.3,
+        1845.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0049_headphone.jpg",
+      "label": "headphone",
+      "box": [
+        99.8,
+        151.6,
+        1126.6,
+        1815.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0050_headphone.jpg",
+      "label": "headphone",
+      "box": [
+        364.6,
+        325.1,
+        529.3,
+        439.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0050_headphone.jpg",
+      "label": "headphone",
+      "box": [
+        550.7,
+        312.9,
+        730.6,
+        438.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0052_headphone.jpg",
+      "label": "headphone",
+      "box": [
+        400.2,
+        0.2,
+        1009.8,
+        397.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0053_headphone.jpeg",
+      "label": "headphone",
+      "box": [
+        855.2,
+        312.2,
+        1278.5,
+        747.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0053_headphone.jpeg",
+      "label": "headphone",
+      "box": [
+        491.0,
+        311.3,
+        1277.7,
+        807.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0054_headphone.jpeg",
+      "label": "headphone",
+      "box": [
+        215.5,
+        132.4,
+        277.3,
+        277.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0054_headphone.jpeg",
+      "label": "headphone",
+      "box": [
+        547.3,
+        73.3,
+        588.6,
+        112.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0055_headphone.jpg",
+      "label": "headphone",
+      "box": [
+        84.4,
+        4.6,
+        875.7,
+        847.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0056_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        265.5,
+        119.9,
+        393.8,
+        466.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0056_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        391.5,
+        231.9,
+        495.6,
+        471.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0057_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        1052.3,
+        401.6,
+        1190.9,
+        763.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0057_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        582.7,
+        682.7,
+        749.1,
+        913.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0058_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        653.7,
+        833.2,
+        718.3,
+        895.6
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0059_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        159.6,
+        0.2,
+        366.0,
+        473.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0060_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        565.9,
+        40.1,
+        836.7,
+        312.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0060_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        304.5,
+        25.3,
+        417.5,
+        346.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0061_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        382.2,
+        89.0,
+        417.4,
+        164.9
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0061_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        382.5,
+        260.5,
+        417.1,
+        336.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0062_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        671.5,
+        265.7,
+        790.2,
+        505.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0062_traffic_light.jpg",
+      "label": "traffic light",
+      "box": [
+        199.7,
+        689.6,
+        264.4,
+        749.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0063_traffic_light.png",
+      "label": "traffic light",
+      "box": [
+        1004.0,
+        283.3,
+        1277.2,
+        558.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0063_traffic_light.png",
+      "label": "traffic light",
+      "box": [
+        335.5,
+        282.1,
+        609.5,
+        557.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0064_parcel_locker.jpg",
+      "label": "parcel locker",
+      "box": [
+        239.8,
+        23.2,
+        638.6,
+        636.4
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0065_parcel_locker.jpeg",
+      "label": "parcel locker",
+      "box": [
+        133.8,
+        106.5,
+        700.6,
+        741.1
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0065_parcel_locker.jpeg",
+      "label": "parcel locker",
+      "box": [
+        130.7,
+        2.7,
+        1099.0,
+        848.0
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0066_drone.jpg",
+      "label": "drone",
+      "box": [
+        34.8,
+        44.7,
+        743.8,
+        345.3
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0068_projector.jpg",
+      "label": "projector",
+      "box": [
+        37.6,
+        24.8,
+        1233.9,
+        868.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0071_projector.png",
+      "label": "projector",
+      "box": [
+        0.2,
+        -0.0,
+        1280.2,
+        837.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0072_projector.jpg",
+      "label": "projector",
+      "box": [
+        73.5,
+        814.6,
+        1254.0,
+        1322.7
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0073_projector.jpg",
+      "label": "projector",
+      "box": [
+        107.9,
+        159.8,
+        330.5,
+        218.9
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0074_projector.jpg",
+      "label": "projector",
+      "box": [
+        95.1,
+        12.3,
+        1170.8,
+        937.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0075_whiteboard.jpg",
+      "label": "whiteboard",
+      "box": [
+        22.5,
+        40.1,
+        1248.6,
+        847.9
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0076_whiteboard.jpg",
+      "label": "whiteboard",
+      "box": [
+        5.1,
+        35.5,
+        1008.9,
+        958.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0077_whiteboard.jpg",
+      "label": "whiteboard",
+      "box": [
+        597.0,
+        216.1,
+        1255.5,
+        611.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0077_whiteboard.jpg",
+      "label": "whiteboard",
+      "box": [
+        17.5,
+        280.4,
+        336.8,
+        550.4
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0078_whiteboard.jpg",
+      "label": "whiteboard",
+      "box": [
+        116.2,
+        423.8,
+        1077.8,
+        1181.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0079_whiteboard.png",
+      "label": "whiteboard",
+      "box": [
+        3.2,
+        1.6,
+        1276.0,
+        947.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0080_whiteboard.jpg",
+      "label": "whiteboard",
+      "box": [
+        3.3,
+        -0.6,
+        1276.8,
+        589.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0081_whiteboard.jpg",
+      "label": "whiteboard",
+      "box": [
+        0.7,
+        0.1,
+        1082.8,
+        625.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0082_whiteboard.jpg",
+      "label": "whiteboard",
+      "box": [
+        42.9,
+        34.7,
+        1080.3,
+        793.0
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0083_tripod.png",
+      "label": "tripod",
+      "box": [
+        190.8,
+        184.3,
+        1167.3,
+        1677.3
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0084_tripod.jpg",
+      "label": "tripod",
+      "box": [
+        45.3,
+        266.7,
+        1211.6,
+        1412.1
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0086_tripod.jpg",
+      "label": "tripod",
+      "box": [
+        516.0,
+        932.1,
+        795.0,
+        1180.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0087_tripod.jpg",
+      "label": "tripod",
+      "box": [
+        768.5,
+        510.4,
+        1144.9,
+        959.2
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0087_tripod.jpg",
+      "label": "tripod",
+      "box": [
+        82.4,
+        401.2,
+        205.7,
+        633.5
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0090_tripod.jpg",
+      "label": "tripod",
+      "box": [
+        710.6,
+        551.9,
+        992.3,
+        851.8
+      ],
+      "rare": false
+    },
+    {
+      "image_id": "0091_fire_extinguisher.jpg",
+      "label": "fire extinguisher",
+      "box": [
+        890.1,
+        454.6,
+        982.4,
+        607.2
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0091_fire_extinguisher.jpg",
+      "label": "fire extinguisher",
+      "box": [
+        557.5,
+        321.6,
+        641.6,
+        532.3
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0092_fire_extinguisher.jpg",
+      "label": "fire extinguisher",
+      "box": [
+        295.9,
+        29.6,
+        793.6,
+        1382.7
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0093_fire_extinguisher.jpg",
+      "label": "fire extinguisher",
+      "box": [
+        274.5,
+        621.6,
+        543.6,
+        1540.5
+      ],
+      "rare": true
+    },
+    {
+      "image_id": "0094_fire_extinguisher.jpg",
+      "label": "fire extinguisher",
+      "box": [
+        516.3,
+        539.8,
+        747.4,
+        1480.0
+      ],
+      "rare": true
+    }
+  ],
+  "categories": [
+    "backpack",
+    "bicycle",
+    "book",
+    "chair",
+    "cup",
+    "drone",
+    "fire extinguisher",
+    "headphone",
+    "laptop",
+    "oscilloscope",
+    "parcel locker",
+    "projector",
+    "traffic light",
+    "tripod",
+    "whiteboard"
+  ]
+}

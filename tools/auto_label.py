@@ -57,6 +57,8 @@ def main():
     ap.add_argument("--box-thr", type=float, default=0.30)
     ap.add_argument("--text-thr", type=float, default=0.25)
     ap.add_argument("--max-per-image", type=int, default=5)
+    ap.add_argument("--imgsz", type=int, default=512,
+                    help="输入短边分辨率；CPU 上 512 约 10s/张，640 约 15s/张")
     ap.add_argument("--device", default="auto")
     args = ap.parse_args()
 
@@ -67,7 +69,8 @@ def main():
 
     det = build_detector("gdino", model_id=args.model, device=args.device,
                          box_threshold=args.box_thr,
-                         text_threshold=args.text_thr)
+                         text_threshold=args.text_thr,
+                         max_side=args.imgsz)
 
     images, anns = [], []
     n_box = 0
