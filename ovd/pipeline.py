@@ -42,6 +42,9 @@ class OVDPipeline:
         use_caption: bool = True,
         reject_threshold: float = 0.85,
         min_votes: int = 1,
+        use_canon: bool = False,
+        use_attr_gate: bool = False,
+        attr_threshold: float = 0.50,
     ):
         if mode not in MODES:
             raise ValueError(f"mode 必须是 {MODES} 之一")
@@ -54,6 +57,9 @@ class OVDPipeline:
         self.min_votes = min_votes
         self.use_prior = use_prior
         self.use_caption = use_caption
+        self.use_canon = use_canon
+        self.use_attr_gate = use_attr_gate
+        self.attr_threshold = attr_threshold
         self.lexicon_names = lexicon_names
         self._det = None
         self._generic = None
@@ -61,6 +67,7 @@ class OVDPipeline:
         self._namer_names = None
         self._captioner = None
         self._prior = None
+        self._attr = None
         self.last_info: Dict = {}
 
     # ------------------------------------------------------------ 惰性加载
@@ -109,6 +116,29 @@ class OVDPipeline:
             self._captioner = CaptionNamer(device=self.device)
         return self._captioner
 
+    def _attr_obj(self):
+        if self._attr is None:
+            from .attributes import AttributeVerifier
+            self._attr = AttributeVerifier(device=self.device,
+                                           threshold=self.attr_threshold)
+        return self._attr
+
+    def _postprocess(self, dets, image=None, query=None):
+        """统一后处理：同义词归并（#16）与属性门控（#15）。
+
+        属性门控只在"单一目标且带属性"时启用——多目标时无法可靠地把
+        每个候选框对应到具体目标，硬匹配反而会误杀。
+        """
+        if self.use_canon and dets:
+            from .hierarchy import canonicalize_dets
+            dets = canonicalize_dets(dets, re_nms=True)
+
+        if (self.use_attr_gate and image is not None and query is not None
+                and len(query.targets) == 1 and query.targets[0].attrs):
+            dets = self._attr_obj().filter(image, dets, query.targets[0])
+
+        return dets
+
     # ------------------------------------------------------------ 主流程
     def run(self, image, prompt: str) -> Tuple[List[Detection], Dict]:
         t0 = time.time()
@@ -123,6 +153,7 @@ class OVDPipeline:
             dets = self._detector().detect(image, query)
             timings["detect"] = time.time() - t
             dets = nms(dets, 0.5)
+            dets = self._postprocess(dets, image, query)
             info["timings"] = timings
             info["total"] = time.time() - t0
             self.last_info = info
@@ -151,6 +182,7 @@ class OVDPipeline:
         timings["detect"] = time.time() - t
         if self.mode == "baseline":
             dets = nms(det_dets, 0.5)
+            dets = self._postprocess(dets, image, query)
             info["timings"] = timings
             info["total"] = time.time() - t0
             self.last_info = info
@@ -209,6 +241,7 @@ class OVDPipeline:
 
             fused = class_agnostic_nms(fused, 0.65)
             fused = reject_unknown(fused, self.reject_threshold, self.min_votes)
+            fused = self._postprocess(fused, image, query)
 
             info["timings"] = timings
             info["total"] = time.time() - t0
@@ -220,7 +253,8 @@ class OVDPipeline:
         info["timings"] = timings
         info["total"] = time.time() - t0
         self.last_info = info
-        return nms(sources.get("detector", []), 0.5), info
+        out = nms(sources.get("detector", []), 0.5)
+        return self._postprocess(out, image, query), info
 
     # ------------------------------------------------------------ 辅助
     @staticmethod
