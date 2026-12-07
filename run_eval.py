@@ -27,6 +27,12 @@ import sys
 import time
 from typing import Dict, List
 
+# matplotlib 默认往 %LOCALAPPDATA% 写缓存，受限账户/沙箱下会 PermissionError，
+# 统一放到项目内（ultralytics 会 import matplotlib）。
+os.environ.setdefault(
+    "MPLCONFIGDIR",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "raw", "mplconfig"))
+
 from ovd import dataset
 from ovd.metrics import evaluate
 from ovd.pipeline import OVDPipeline
@@ -55,23 +61,54 @@ def main():
     ap.add_argument("--reject-threshold", type=float, default=0.85)
     ap.add_argument("--score-threshold", type=float, default=0.30)
     ap.add_argument("--save-vis", action="store_true", help="保存可视化结果")
+    ap.add_argument("--device", default="auto", help="auto / cuda / cuda:0 / cpu")
+    ap.add_argument("--half", action="store_true", help="fp16 推理（仅 CUDA 生效）")
+    ap.add_argument("--max-side", type=int, default=0,
+                    help="图像长边缩放到该值（0 表示不缩放）；GT 框同步缩放")
+    ap.add_argument("--proposal-source", default="gdino",
+                    choices=["gdino", "selective_search", "sam", "hybrid"],
+                    help="proposal/full 模式的类无关提议源（issue #5）")
+    ap.add_argument("--lexicon", default="data",
+                    choices=["data", "full"],
+                    help="命名词表：data=用测试集类别（与基线提示词同集合，公平）；"
+                         "full=用 ovd/lexicon.py 的全量词表（更开放，噪声更大）")
+    ap.add_argument("--min-votes", type=int, default=1,
+                    help="融合时一个名字至少需要几个证据源支撑（2=拒绝孤证）")
     args = ap.parse_args()
 
     root = os.path.dirname(os.path.abspath(args.data))
     images, anns, cats = dataset.load(args.data)
-    gts = dataset.to_gt(anns)
-    rare = dataset.rare_labels(anns)
-
     img_ids = sorted(images.keys())
     if args.limit:
         img_ids = img_ids[: args.limit]
 
+    # 缩放系数：图像按 max-side 缩小后，GT 框要同步缩放（否则全部 IoU=0）
+    scales = {}
+    for iid in img_ids:
+        meta = images[iid]
+        w, h = meta.get("width"), meta.get("height")
+        if args.max_side and w and h:
+            scales[iid] = min(1.0, float(args.max_side) / max(w, h))
+        else:
+            scales[iid] = 1.0
+    gts = []
+    for g in dataset.to_gt(anns):
+        s = scales.get(g["image_id"], 1.0)
+        gts.append({"image_id": g["image_id"], "label": g["label"],
+                    "box": [v * s for v in g["box"]]})
+    rare = dataset.rare_labels(anns)
+
     pipe = OVDPipeline(
         mode=args.mode, detector=args.detector,
+        device=args.device,
         box_threshold=args.score_threshold,
         use_prior=not args.no_prior,
         use_caption=not args.no_caption,
         reject_threshold=args.reject_threshold,
+        half=args.half,
+        proposal_source=args.proposal_source,
+        lexicon_names=cats if args.lexicon == "data" else None,
+        min_votes=args.min_votes,
     )
 
     from PIL import Image
@@ -82,6 +119,11 @@ def main():
     for i, iid in enumerate(img_ids, 1):
         path = dataset.image_path(root, images[iid])
         image = Image.open(path).convert("RGB")
+        s = scales.get(iid, 1.0)
+        if s < 1.0:
+            image = image.resize((max(1, int(image.width * s)),
+                                  max(1, int(image.height * s))),
+                                 Image.LANCZOS)
         prompt = build_prompt(cats, args.prompt_style)
         t = time.time()
         dets, info = pipe.run(image, prompt)
@@ -113,13 +155,21 @@ def main():
         g["label"] = g["label"].lower().strip()
     res = evaluate(preds, gts, iou_thr=0.5, rare_labels=rare)
 
+    # 第一张图包含模型加载，单独报告；稳态耗时更能反映真实吞吐
+    steady = times[1:] if len(times) > 1 else times
+    import statistics
+    avg_lat = sum(steady) / max(1, len(steady))
+    p50_lat = statistics.median(steady) if steady else 0.0
+
     os.makedirs(args.out, exist_ok=True)
     payload = {
         "config": vars(args),
         "metrics": {k: v for k, v in res.items() if k != "per_class"},
         "per_class": res["per_class"],
         "num_images": len(img_ids),
-        "avg_latency_s": sum(times) / max(1, len(times)),
+        "avg_latency_s": avg_lat,
+        "p50_latency_s": p50_lat,
+        "first_image_s": times[0] if times else None,
         "per_image": per_image_info,
         "predictions": preds,
     }
@@ -132,7 +182,9 @@ def main():
     print(f"mAP_common  : {res['mAP_common']:.4f}")
     print(f"mAP_rare    : {res['mAP_rare']:.4f}")
     print(f"classes     : {res['num_classes']}")
-    print(f"avg latency : {sum(times)/max(1,len(times)):.3f}s")
+    if times:
+        print(f"latency     : avg {avg_lat:.3f}s / p50 {p50_lat:.3f}s "
+              f"(首图 {times[0]:.2f}s，含模型加载)")
     print("=" * 52)
 
     with open(os.path.join(args.out, "summary.md"), "w", encoding="utf-8") as f:
@@ -141,7 +193,7 @@ def main():
         f.write(f"- mAP@0.5: {res['mAP']:.4f}\n")
         f.write(f"- mAP_common: {res['mAP_common']:.4f}\n")
         f.write(f"- mAP_rare: {res['mAP_rare']:.4f}\n")
-        f.write(f"- latency: {sum(times)/max(1,len(times)):.3f}s\n")
+        f.write(f"- latency avg: {avg_lat:.3f}s (p50 {p50_lat:.3f}s)\n")
 
 
 if __name__ == "__main__":

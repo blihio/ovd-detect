@@ -42,12 +42,16 @@ class OVDPipeline:
         use_caption: bool = True,
         reject_threshold: float = 0.85,
         min_votes: int = 1,
+        half: bool = False,
+        proposal_source: str = "gdino",
     ):
         if mode not in MODES:
             raise ValueError(f"mode 必须是 {MODES} 之一")
         self.mode = mode
         self.detector_name = "yolo" if mode == "closed" else detector
         self.device = device
+        self.half = half
+        self.proposal_source = proposal_source
         self.box_threshold = box_threshold
         self.text_threshold = text_threshold
         self.reject_threshold = reject_threshold
@@ -57,6 +61,7 @@ class OVDPipeline:
         self.lexicon_names = lexicon_names
         self._det = None
         self._generic = None
+        self._proposal_gen = None
         self._namer = None
         self._namer_names = None
         self._captioner = None
@@ -70,7 +75,7 @@ class OVDPipeline:
             self._det = build_detector(
                 self.detector_name, device=self.device,
                 box_threshold=self.box_threshold,
-                text_threshold=self.text_threshold)
+                text_threshold=self.text_threshold, half=self.half)
         return self._det
 
     def _generic_detector(self):
@@ -84,8 +89,24 @@ class OVDPipeline:
             self._generic = build_detector(
                 self.detector_name, device=self.device,
                 box_threshold=self.box_threshold,
-                text_threshold=self.text_threshold)
+                text_threshold=self.text_threshold, half=self.half)
         return self._generic
+
+    def _proposals(self):
+        """类无关提议源（issue #5 接入的可替换组件）。"""
+        if self._proposal_gen is None:
+            if self.proposal_source == "gdino":
+                from .proposals import GdinoGenericProposals
+                self._proposal_gen = GdinoGenericProposals(
+                    device=self.device, shared_detector=self._generic_detector(),
+                    box_threshold=min(0.25, self.box_threshold),
+                    text_threshold=min(0.25, self.text_threshold))
+            else:
+                from .proposals import build_proposals
+                self._proposal_gen = build_proposals(self.proposal_source,
+                                                     device=self.device,
+                                                     max_boxes=300)
+        return self._proposal_gen
 
     def _namer_obj(self, names: Sequence[str]):
         """命名器按词表缓存。
@@ -160,14 +181,13 @@ class OVDPipeline:
         # ---------- 模式 3/4：类无关提议 ----------
         if self.mode in ("proposal", "full"):
             t = time.time()
-            generic = self._generic_detector()
-            generic_query = parse("检测图中的所有目标")
-            proposals = generic.detect(image, generic_query)
+            proposal_boxes = self._proposals().generate(image)
             timings["proposal"] = time.time() - t
-            info["num_proposals"] = len(proposals)
+            info["num_proposals"] = len(proposal_boxes)
+            info["proposal_source"] = self.proposal_source
 
             # 提议框 = 检测器框 + 类无关框，统一去重
-            all_boxes = [d.box for d in det_dets] + [p.box for p in proposals]
+            all_boxes = [d.box for d in det_dets] + list(proposal_boxes)
             all_boxes = self._dedup_boxes(all_boxes, 0.55)
 
             # 词表检索命名

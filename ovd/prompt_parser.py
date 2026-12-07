@@ -223,7 +223,13 @@ def _extract_relation(s: str) -> Tuple[Optional[str], Optional[str], str]:
 
 def _clean_noun(s: str) -> str:
     s = re.sub(r"^(?:有|共有|一共|总共|含有|的|了)", "", s.strip())
-    s = re.sub(r"[的了个只张辆条块本台件朵棵架艘双把\s]", "", s)
+    # 中文里词间空格是噪声，直接删；英文类别名（"remote control"）必须保留空格，
+    # 否则会变成 "remotecontrol"，检测器的文本编码器就匹配不上了。
+    if re.search(r"[\u4e00-\u9fff]", s):
+        s = re.sub(r"\s", "", s)
+    else:
+        s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"[的了个只张辆条块本台件朵棵架艘双把]", "", s)
     s = re.sub(r"[，,。.、；;！!？?（）()]", "", s)
     return s.strip()
 
@@ -259,9 +265,10 @@ def parse(prompt: str) -> Query:
         # 关系解析后，锚点自身也可能带属性
         noun_en = ZH2EN.get(noun_zh, "")
         if not noun_en and noun_zh:
-            # 尝试子串匹配（"红色的杯子" 已被剥离属性；这里处理未登录词）
+            # 尝试子串匹配（"红色的杯子" 已被剥离属性；这里处理未登录词）。
+            # 只允许长度 >= 2 的词条，避免 "墙插座" 被单字 "墙" 抢走。
             for zh, en in sorted(ZH2EN.items(), key=lambda x: -len(x[0])):
-                if zh in noun_zh:
+                if len(zh) >= 2 and zh in noun_zh:
                     noun_en = en
                     break
         targets.append(Target(
