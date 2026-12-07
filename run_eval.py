@@ -61,6 +61,15 @@ def main():
     ap.add_argument("--reject-threshold", type=float, default=0.85)
     ap.add_argument("--score-threshold", type=float, default=0.30)
     ap.add_argument("--save-vis", action="store_true", help="保存可视化结果")
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--lexicon", help="UTF-8 candidate names, one per line")
+    ap.add_argument("--fusion-strategy", choices=["noisy_or", "max", "weighted_mean"], default="noisy_or")
+    ap.add_argument("--agreement-bonus", type=float, default=0.15)
+    ap.add_argument("--min-votes", type=int, default=1)
+    ap.add_argument("--naming-confidence", choices=["margin", "softmax"], default="margin")
+    ap.add_argument("--calibration", help="temperature.json fitted on validation regions")
+    ap.add_argument("--save-evidence", action="store_true", help="cache all sources and CLIP logits for CPU experiments")
+    ap.add_argument("--disable-source", action="append", choices=["detector", "lexicon", "caption"], default=[])
     args = ap.parse_args()
 
     root = os.path.dirname(os.path.abspath(args.data))
@@ -80,18 +89,28 @@ def main():
     if args.limit:
         img_ids = img_ids[: args.limit]
 
+    from ovd.lexicon import load_custom, merge
+    names = merge(load_custom(args.lexicon)) if args.lexicon else None
+    if names is not None and len(names) < 2:
+        ap.error("--lexicon must contain at least two unique names")
     pipe = OVDPipeline(
         mode=args.mode, detector=args.detector,
+        device=args.device, lexicon_names=names,
         box_threshold=args.score_threshold,
         use_prior=not args.no_prior,
         use_caption=not args.no_caption,
         reject_threshold=args.reject_threshold,
         use_canon=args.canon,
         use_attr_gate=args.attr_gate,
+        fusion_strategy=args.fusion_strategy, agreement_bonus=args.agreement_bonus,
+        min_votes=args.min_votes, naming_confidence=args.naming_confidence,
+        calibration_path=args.calibration, save_evidence=args.save_evidence,
+        disabled_sources=args.disable_source,
     )
 
     from PIL import Image
     preds: List[Dict] = []
+    rejected: List[Dict] = []
     times: List[float] = []
     per_image_info = []
 
@@ -107,6 +126,8 @@ def main():
 
         for d in dets:
             if d.label == "unknown":
+                rejected.append({"image_id": iid, "label": "unknown", "box": d.xyxy(),
+                                 "score": float(d.score), "meta": d.meta})
                 continue
             if d.score < args.score_threshold:
                 continue
@@ -125,6 +146,8 @@ def main():
         print(f"[{i}/{len(img_ids)}] {iid}  {dt:.2f}s  dets={len(dets)}")
 
     # 统一小写，避免大小写导致漏配
+    selected_ids = set(img_ids)
+    gts = [g for g in gts if g["image_id"] in selected_ids]
     for g in gts:
         g["label"] = g["label"].lower().strip()
     res = evaluate(preds, gts, iou_thr=0.5, rare_labels=rare)
@@ -138,6 +161,8 @@ def main():
         "avg_latency_s": sum(times) / max(1, len(times)),
         "per_image": per_image_info,
         "predictions": preds,
+        "rejected": rejected,
+        "image_ids": img_ids,
     }
     with open(os.path.join(args.out, "result.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)

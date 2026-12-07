@@ -45,6 +45,12 @@ class OVDPipeline:
         use_canon: bool = False,
         use_attr_gate: bool = False,
         attr_threshold: float = 0.50,
+        fusion_strategy: str = "noisy_or",
+        agreement_bonus: float = 0.15,
+        calibration_path: Optional[str] = None,
+        naming_confidence: str = "margin",
+        save_evidence: bool = False,
+        disabled_sources: Sequence[str] = (),
     ):
         if mode not in MODES:
             raise ValueError(f"mode 必须是 {MODES} 之一")
@@ -55,6 +61,18 @@ class OVDPipeline:
         self.text_threshold = text_threshold
         self.reject_threshold = reject_threshold
         self.min_votes = min_votes
+        if fusion_strategy not in ("noisy_or", "max", "weighted_mean"):
+            raise ValueError("invalid fusion strategy")
+        if naming_confidence not in ("margin", "softmax"):
+            raise ValueError("naming_confidence must be margin or softmax")
+        if calibration_path and naming_confidence != "softmax":
+            raise ValueError("temperature calibration requires softmax confidence")
+        self.fusion_strategy = fusion_strategy
+        self.agreement_bonus = agreement_bonus
+        self.calibration_path = calibration_path
+        self.naming_confidence = naming_confidence
+        self.save_evidence = save_evidence
+        self.disabled_sources = set(disabled_sources)
         self.use_prior = use_prior
         self.use_caption = use_caption
         self.use_canon = use_canon
@@ -87,11 +105,7 @@ class OVDPipeline:
         120 张图会慢到无法接受。
         """
         if self._generic is None:
-            from .detectors import build_detector
-            self._generic = build_detector(
-                self.detector_name, device=self.device,
-                box_threshold=self.box_threshold,
-                text_threshold=self.text_threshold)
+            self._generic = self._detector()
         return self._generic
 
     def _namer_obj(self, names: Sequence[str]):
@@ -164,7 +178,7 @@ class OVDPipeline:
         from . import lexicon as lex
         base_names = list(self.lexicon_names) if self.lexicon_names else lex.full_lexicon()
         names = base_names
-        if self.mode == "full" and self.use_prior:
+        if self.mode == "full" and self.use_prior and self.use_caption:
             t = time.time()
             from .naming import ContextPrior
             if self._prior is None:
@@ -173,6 +187,8 @@ class OVDPipeline:
             names, prior_reason = self._prior.narrow(image)
             timings["context_prior"] = time.time() - t
             info["context_prior"] = prior_reason
+        elif self.mode == "full" and self.use_prior:
+            info["context_prior"] = "disabled: caption model is disabled"
 
         sources: Dict[str, List[Detection]] = {}
 
@@ -205,18 +221,22 @@ class OVDPipeline:
             # 词表检索命名
             t = time.time()
             namer = self._namer_obj(names)
-            named = namer.name_boxes(image, all_boxes, topk=5)
+            logits = namer.score_regions(image, all_boxes)
+            from .calibration import TemperatureScaler, margin_confidence
+            scaler = (TemperatureScaler.load(
+                self.calibration_path, names=names, model_id=namer.model_id,
+                prompt_template=namer.template) if self.calibration_path else TemperatureScaler())
+            confidences = (scaler.predict_proba(logits).max(axis=1)
+                           if self.naming_confidence == "softmax" else margin_confidence(logits))
+            named = [[(names[j], float(row[j])) for j in np.argsort(-row)[:5]]
+                     for row in logits]
             timings["lexicon"] = time.time() - t
 
             lex_dets: List[Detection] = []
-            for box, cands in zip(all_boxes, named):
+            for box, cands, p in zip(all_boxes, named, confidences):
                 if not cands:
                     continue
-                # 用"第一名与第二名之间的间距"作为置信度：区分度越高越可信
-                top_s = cands[0][1]
-                second_s = cands[1][1] if len(cands) > 1 else top_s - 1.0
-                p = float(1.0 / (1.0 + np.exp(-(top_s - second_s) * 1.0)))
-                lex_dets.append(Detection(box=list(box), score=p,
+                lex_dets.append(Detection(box=list(box), score=float(p),
                                           label=cands[0][0], source="lexicon",
                                           meta={"topk": cands}))
             sources["lexicon"] = lex_dets
@@ -232,10 +252,19 @@ class OVDPipeline:
                     sources["caption"] = cap_dets
 
             t = time.time()
+            if self.save_evidence:
+                info["evidence"] = {
+                    "sources": {s: [{"box": d.xyxy(), "score": float(d.score),
+                                      "label": d.label, "source": s, "meta": d.meta}
+                                     for d in values] for s, values in sources.items()},
+                    "lexicon": {"names": names, "boxes": all_boxes,
+                                "logits": logits.tolist(), "model_id": namer.model_id,
+                                "prompt_template": namer.template}}
             fused = fuse_regions(
-                [d for v in sources.values() for d in v],
-                iou_thr=0.55, agreement_bonus=0.15,
+                [d for s, v in sources.items() if s not in self.disabled_sources for d in v],
+                iou_thr=0.55, agreement_bonus=self.agreement_bonus,
                 min_votes_for_named=self.min_votes,
+                strategy=self.fusion_strategy,
                 source_weights={"detector": 1.0, "lexicon": 0.9, "caption": 0.8})
             timings["fuse"] = time.time() - t
 

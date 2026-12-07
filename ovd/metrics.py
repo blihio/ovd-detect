@@ -109,14 +109,30 @@ def evaluate(
 
     aps: Dict[str, float] = {}
     for lab in labels:
-        all_preds, all_gts = [], []
-        imgs = set(pred_by_label[lab].keys()) | {
-            img for img, d in gt_by_img.items() if lab in d}
-        for img in imgs:
-            all_preds.extend(pred_by_label[lab].get(img, []))
-            all_gts.extend(gt_by_img.get(img, {}).get(lab, []))
-        ap = average_precision(all_preds, all_gts, iou_thr)
-        aps[lab] = ap
+        # Rank globally within a class, but match only within the same image.
+        # Flattening bare boxes lets a prediction match another image's GT.
+        count = sum(len(d.get(lab, [])) for d in gt_by_img.values())
+        if not count:
+            aps[lab] = float("nan")
+            continue
+        ranked = [(score, img, box) for img, values in pred_by_label[lab].items()
+                  for box, score in values]
+        ranked.sort(key=lambda p: -p[0])
+        matched = defaultdict(set)
+        tp, fp, recalls, precisions = 0, 0, [], []
+        for _, img, box in ranked:
+            candidates = [(iou(box, gt), j)
+                          for j, gt in enumerate(gt_by_img.get(img, {}).get(lab, []))
+                          if j not in matched[img]]
+            best, j = max(candidates, default=(0.0, -1))
+            if j >= 0 and best >= iou_thr:
+                tp += 1
+                matched[img].add(j)
+            else:
+                fp += 1
+            recalls.append(tp / count)
+            precisions.append(tp / (tp + fp))
+        aps[lab] = voc_ap(recalls, precisions)
 
     valid = {k: v for k, v in aps.items() if v == v}   # 去掉 nan
     rare_set = set(rare_labels)

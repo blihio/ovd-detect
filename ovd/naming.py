@@ -29,11 +29,15 @@ class LexiconNamer:
 
     def __init__(self, names: Optional[Sequence[str]] = None,
                  model_id: str = "openai/clip-vit-base-patch32",
-                 device: str = "auto", prompt_template: str = "a photo of a {}"):
+                 device: str = "auto", prompt_template: str = "a photo of a {}",
+                 batch_size: int = 8):
         self.names = list(names) if names else lex.full_lexicon()
         self.model_id = model_id
         self.device = device
         self.template = prompt_template
+        if batch_size < 1:
+            raise ValueError("batch_size must be positive")
+        self.batch_size = batch_size
         self._loaded = False
         self._text_emb: Optional[np.ndarray] = None
 
@@ -75,10 +79,10 @@ class LexiconNamer:
     def score_regions(self, image, boxes: Sequence[Sequence[float]],
                       pad: float = 0.05) -> np.ndarray:
         """返回 (N_regions, N_names) 的相似度矩阵。"""
-        self._load()
-        import torch
         if len(boxes) == 0:
             return np.zeros((0, len(self.names)), dtype=np.float32)
+        self._load()
+        import torch
         crops = []
         W, H = image.size
         for b in boxes:
@@ -93,8 +97,8 @@ class LexiconNamer:
         dev = self._pick_device()
         feats = []
         with torch.no_grad():
-            for i in range(0, len(crops), 64):
-                batch = crops[i:i + 64]
+            for i in range(0, len(crops), self.batch_size):
+                batch = crops[i:i + self.batch_size]
                 inp = self.processor(images=batch, return_tensors="pt")
                 inp = {k: v.to(dev) for k, v in inp.items()}
                 f = self.model.get_image_features(**inp)
