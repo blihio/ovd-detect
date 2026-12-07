@@ -38,12 +38,14 @@ class BaseDetector:
 
     def __init__(self, model_id: Optional[str] = None, device: str = "auto",
                  box_threshold: float = 0.30, text_threshold: float = 0.25,
-                 half: bool = False):
+                 max_side: Optional[int] = None, half: bool = False):
         from .models import resolve
+        # 优先用 data/raw/models 下的本地权重，其次才是 HF 仓库 id
         self.model_id = model_id or resolve(self.name, DEFAULT_MODELS[self.name])
         self.device = device
         self.box_threshold = box_threshold
         self.text_threshold = text_threshold
+        self.max_side = max_side
         self.half = half
         self._loaded = False
 
@@ -90,8 +92,13 @@ class GroundingDinoDetector(BaseDetector):
         from transformers import (AutoModelForZeroShotObjectDetection,
                                   AutoProcessor)
         self.processor = AutoProcessor.from_pretrained(self.model_id)
-        self.model = AutoModelForZeroShotObjectDetection.from_pretrained(
-            self.model_id)
+        # Grounding DINO 默认把短边放大到 800，CPU 上很慢；max_side 用来压低输入分辨率
+        if self.max_side:
+            ip = getattr(self.processor, "image_processor", None)
+            if ip is not None and hasattr(ip, "size"):
+                ip.size = {"shortest_edge": int(self.max_side),
+                           "longest_edge": int(self.max_side * 1.6)}
+        self.model = AutoModelForZeroShotObjectDetection.from_pretrained(self.model_id)
         self.model.to(self._pick_device()).eval()
         self._loaded = True
 

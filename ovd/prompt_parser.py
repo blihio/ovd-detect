@@ -111,6 +111,54 @@ ZH2EN: Dict[str, str] = {
     "空调": "air conditioner", "风扇": "fan", "咖啡机": "coffee machine",
     "示波器": "oscilloscope", "电烙铁": "soldering iron", "电路板": "circuit board",
     "无人机遥控器": "drone controller",
+    # ---- 扩充：家居与室内 ----
+    "衣柜": "wardrobe", "书架": "bookshelf", "茶几": "coffee table",
+    "电视": "television", "电视机": "television", "音响": "speaker",
+    "路由器": "router", "插座": "power socket", "插排": "power strip",
+    "开关": "light switch", "灯": "lamp", "台灯": "desk lamp",
+    "吊灯": "ceiling light", "地毯": "carpet", "窗帘": "curtain",
+    "枕头": "pillow", "被子": "blanket", "毛巾": "towel", "镜子": "mirror",
+    "水槽": "sink", "马桶": "toilet", "淋浴": "shower", "浴缸": "bathtub",
+    "洗衣机": "washing machine", "冰箱": "refrigerator", "空调": "air conditioner",
+    "空调外机": "air conditioner outdoor unit", "电风扇": "electric fan",
+    # ---- 厨房 ----
+    "微波炉": "microwave", "烤箱": "oven", "电饭锅": "rice cooker",
+    "电磁炉": "induction cooker", "水壶": "kettle", "刀": "knife",
+    "叉子": "fork", "勺子": "spoon", "筷子": "chopsticks",
+    "砧板": "cutting board", "保鲜盒": "food container", "锅铲": "spatula",
+    "榨汁机": "blender", "咖啡机": "coffee machine", "饮水机": "water dispenser",
+    # ---- 文具与办公 ----
+    "橡皮": "eraser", "尺子": "ruler", "剪刀": "scissors", "胶带": "tape",
+    "订书机": "stapler", "文件夹": "folder", "白板笔": "whiteboard marker",
+    "黑板擦": "eraser", "便利贴": "sticky note", "日历": "calendar",
+    "打印机": "printer", "扫描仪": "scanner", "投影幕布": "projection screen",
+    "讲台": "lectern", "文件柜": "filing cabinet",
+    # ---- 电子设备 ----
+    "平板": "tablet computer", "平板电脑": "tablet computer",
+    "三脚架": "tripod", "投影仪": "projector", "硬盘": "hard drive",
+    "U盘": "usb flash drive", "显卡": "graphics card", "主板": "motherboard",
+    "电池": "battery", "充电器": "charger", "数据线": "cable",
+    "音箱": "speaker", "麦克风": "microphone", "智能手表": "smart watch",
+    "显示器": "monitor", "机械键盘": "keyboard", "笔记本电脑": "laptop",
+    # ---- 生僻 / 专业 ----
+    "万用表": "multimeter", "焊锡": "solder", "面包板": "breadboard",
+    "电阻": "resistor", "电容": "capacitor", "芯片": "integrated circuit",
+    "螺丝刀": "screwdriver", "扳手": "wrench", "电钻": "drill",
+    "锤子": "hammer", "钳子": "pliers", "卷尺": "tape measure",
+    "灭火器": "fire extinguisher", "消防栓": "fire hydrant",
+    "快递柜": "parcel locker", "配电箱": "electrical panel",
+    "电表": "electricity meter", "井盖": "manhole cover",
+    "路锥": "traffic cone", "垃圾桶": "trash can", "白板": "whiteboard",
+    "无人机": "drone", "机器人": "robot", "传送带": "conveyor belt",
+    # ---- 校园与运动 ----
+    "篮球": "basketball", "足球": "soccer ball", "羽毛球拍": "badminton racket",
+    "乒乓球拍": "table tennis paddle", "滑板": "skateboard",
+    "双肩包": "backpack", "手提包": "handbag", "水杯": "water bottle",
+    # ---- 食物 ----
+    "米饭": "rice", "面条": "noodles", "包子": "steamed bun", "饺子": "dumpling",
+    "鸡蛋": "egg", "牛奶": "milk", "咖啡": "coffee", "可乐": "cola",
+    "薯片": "potato chips", "巧克力": "chocolate", "蛋糕": "cake",
+    "水果": "fruit", "火锅": "hot pot",
 }
 
 

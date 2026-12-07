@@ -17,6 +17,10 @@ python run_eval.py --data data/testset/annotations.json --mode closed --detector
 
 # 5) 先在小样本上自检（不下载大模型也能跑通流程）
 python run_eval.py --data data/testset/annotations.json --limit 3 --out results/smoke
+
+# 6) GPU + fp16 + 换提议源
+python run_eval.py --data data/testset/annotations.json --mode proposal `
+    --proposal-source sam --device cuda --half --max-side 1024 --out results/proposal_sam
 """
 from __future__ import annotations
 
@@ -58,6 +62,12 @@ def main():
                     choices=["categories", "generic"])
     ap.add_argument("--no-prior", action="store_true", help="关闭上下文先验（消融）")
     ap.add_argument("--no-caption", action="store_true", help="关闭生成式命名（消融）")
+    ap.add_argument("--canon", action="store_true",
+                    help="开启同义词归并（issue #16），预测标签归一到规范名")
+    ap.add_argument("--canon-gt", action="store_true",
+                    help="评测时也归并 GT 标签；必须与 --canon 同开，且报告里注明口径")
+    ap.add_argument("--attr-gate", action="store_true",
+                    help="开启属性约束门控（issue #15），仅单目标带属性时生效")
     ap.add_argument("--reject-threshold", type=float, default=0.85)
     ap.add_argument("--score-threshold", type=float, default=0.30)
     ap.add_argument("--save-vis", action="store_true", help="保存可视化结果")
@@ -78,6 +88,18 @@ def main():
 
     root = os.path.dirname(os.path.abspath(args.data))
     images, anns, cats = dataset.load(args.data)
+
+    if args.canon_gt:
+        from ovd.hierarchy import canonicalize_annotations, canonical
+        if not args.canon:
+            print("[提示] --canon-gt 建议与 --canon 同开，否则口径不一致")
+        gts = canonicalize_annotations(dataset.to_gt(anns))
+        rare = sorted({canonical(r) for r in dataset.rare_labels(anns)})
+        print(f"[口径] GT 已归并到规范名，类别数 {len(set(g['label'] for g in gts))}")
+    else:
+        gts = dataset.to_gt(anns)
+        rare = dataset.rare_labels(anns)
+
     img_ids = sorted(images.keys())
     if args.limit:
         img_ids = img_ids[: args.limit]
@@ -91,12 +113,10 @@ def main():
             scales[iid] = min(1.0, float(args.max_side) / max(w, h))
         else:
             scales[iid] = 1.0
-    gts = []
-    for g in dataset.to_gt(anns):
+    for g in gts:
         s = scales.get(g["image_id"], 1.0)
-        gts.append({"image_id": g["image_id"], "label": g["label"],
-                    "box": [v * s for v in g["box"]]})
-    rare = dataset.rare_labels(anns)
+        if s != 1.0:
+            g["box"] = [v * s for v in g["box"]]
 
     pipe = OVDPipeline(
         mode=args.mode, detector=args.detector,
@@ -105,6 +125,8 @@ def main():
         use_prior=not args.no_prior,
         use_caption=not args.no_caption,
         reject_threshold=args.reject_threshold,
+        use_canon=args.canon,
+        use_attr_gate=args.attr_gate,
         half=args.half,
         proposal_source=args.proposal_source,
         lexicon_names=cats if args.lexicon == "data" else None,
