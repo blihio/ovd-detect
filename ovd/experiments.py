@@ -6,7 +6,7 @@ from collections import defaultdict
 import numpy as np
 
 from .calibration import TemperatureScaler, margin_confidence, reliability
-from .fusion import Detection, class_agnostic_nms, fuse_regions, iou, reject_unknown
+from .fusion import Detection, class_agnostic_nms, fuse_regions, iou, nms, reject_unknown
 from .metrics import evaluate
 
 SOURCE_WEIGHTS = {"detector": 1.0, "lexicon": 0.9, "caption": 0.8}
@@ -108,6 +108,16 @@ def replay(records, names, *, scaler=None, confidence="temperature", strategy="n
     return predictions
 
 
+def detector_baseline(records):
+    """Same detector outputs and class-wise NMS as pipeline mode=baseline."""
+    predictions = []
+    for record in records:
+        dets = nms([Detection(**d) for d in record["evidence"]["sources"].get("detector", [])], 0.5)
+        predictions.extend({"image_id": record["image_id"], "label": d.label,
+                            "box": d.xyxy(), "score": d.score} for d in dets)
+    return predictions
+
+
 def detection_counts(preds, gts):
     gt_by_image, used = by_image(gts), defaultdict(set)
     tp = 0
@@ -152,6 +162,17 @@ def summarize(preds, gts, names, rare_labels=(), score_threshold=0.30):
     counts["known_false_rejection_rate"] = kr / (kr + ka) if kr + ka else None
     counts["unknown_rejection_recall"] = ur / (ur + ua) if ur + ua else None
     counts["rejection_accuracy_on_objects"] = (ka + ur) / (ka + kr + ur + ua) if ka + kr + ur + ua else None
+    for bucket, selected_gt in (("known", known_gt), ("unknown", [g for g in gts if g["label"] not in known])):
+        covered = sum(any(p["image_id"] == gt["image_id"] and iou(p["box"], gt["box"]) >= 0.5
+                          for p in preds) for gt in selected_gt)
+        counts[bucket + "_gt_count"] = len(selected_gt)
+        counts[bucket + "_gt_covered"] = covered
+        counts[bucket + "_gt_coverage"] = covered / len(selected_gt) if selected_gt else None
+    unknown_gt = [g for g in gts if g["label"] not in known]
+    detected_unknown = sum(any(p["label"] == "unknown" and p["image_id"] == gt["image_id"]
+                               and iou(p["box"], gt["box"]) >= 0.5 for p in preds) for gt in unknown_gt)
+    counts["unknown_gt_rejected"] = detected_unknown
+    counts["unknown_end_to_end_recall"] = detected_unknown / len(unknown_gt) if unknown_gt else None
     metrics["open_set"] = counts
     metrics["cases"] = {key: values[:3] for key, values in cases.items()}
     return metrics

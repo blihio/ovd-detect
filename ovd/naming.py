@@ -30,7 +30,7 @@ class LexiconNamer:
     def __init__(self, names: Optional[Sequence[str]] = None,
                  model_id: str = "openai/clip-vit-base-patch32",
                  device: str = "auto", prompt_template: str = "a photo of a {}",
-                 batch_size: int = 8):
+                 batch_size: int = 8, precision: str = "fp32"):
         self.names = list(names) if names else lex.full_lexicon()
         self.model_id = model_id
         self.device = device
@@ -38,6 +38,9 @@ class LexiconNamer:
         if batch_size < 1:
             raise ValueError("batch_size must be positive")
         self.batch_size = batch_size
+        if precision not in ("fp16", "fp32"):
+            raise ValueError("precision must be fp16 or fp32")
+        self.precision = precision
         self._loaded = False
         self._text_emb: Optional[np.ndarray] = None
 
@@ -53,7 +56,9 @@ class LexiconNamer:
         import torch
         from transformers import CLIPModel, CLIPProcessor
         self.processor = CLIPProcessor.from_pretrained(self.model_id)
-        self.model = CLIPModel.from_pretrained(self.model_id).to(self._pick_device()).eval()
+        dev = self._pick_device()
+        dtype = torch.float16 if self.precision == "fp16" and str(dev).startswith("cuda") else torch.float32
+        self.model = CLIPModel.from_pretrained(self.model_id).to(device=dev, dtype=dtype).eval()
         self._loaded = True
 
     def _encode_text(self):
@@ -71,7 +76,7 @@ class LexiconNamer:
                 dev = self._pick_device()
                 inp = {k: v.to(dev) for k, v in inp.items()}
                 e = self.model.get_text_features(**inp)
-                embs.append(e.cpu().numpy())
+                embs.append(e.float().cpu().numpy())
         self._text_emb = np.concatenate(embs, 0)
         self._text_emb /= np.linalg.norm(self._text_emb, axis=1, keepdims=True) + 1e-8
         return self._text_emb
@@ -101,8 +106,9 @@ class LexiconNamer:
                 batch = crops[i:i + self.batch_size]
                 inp = self.processor(images=batch, return_tensors="pt")
                 inp = {k: v.to(dev) for k, v in inp.items()}
+                inp["pixel_values"] = inp["pixel_values"].to(self.model.dtype)
                 f = self.model.get_image_features(**inp)
-                feats.append(f.cpu().numpy())
+                feats.append(f.float().cpu().numpy())
         img_emb = np.concatenate(feats, 0)
         img_emb /= np.linalg.norm(img_emb, axis=1, keepdims=True) + 1e-8
 
@@ -134,9 +140,10 @@ class CaptionNamer:
     """
 
     def __init__(self, model_id: str = "Salesforce/blip-image-captioning-base",
-                 device: str = "auto"):
+                 device: str = "auto", precision: str = "fp32"):
         self.model_id = model_id
         self.device = device
+        self.precision = precision
         self._loaded = False
 
     def _pick_device(self):
@@ -149,15 +156,19 @@ class CaptionNamer:
         if self._loaded:
             return
         from transformers import BlipForConditionalGeneration, BlipProcessor
+        import torch
         self.processor = BlipProcessor.from_pretrained(self.model_id)
+        dev = self._pick_device()
+        dtype = torch.float16 if self.precision == "fp16" and str(dev).startswith("cuda") else torch.float32
         self.model = BlipForConditionalGeneration.from_pretrained(
-            self.model_id).to(self._pick_device()).eval()
+            self.model_id).to(device=dev, dtype=dtype).eval()
         self._loaded = True
 
     def caption(self, image) -> str:
         self._load()
         import torch
         inp = self.processor(images=image, return_tensors="pt").to(self._pick_device())
+        inp["pixel_values"] = inp["pixel_values"].to(self.model.dtype)
         with torch.no_grad():
             out = self.model.generate(**inp, max_new_tokens=30)
         return self.processor.decode(out[0], skip_special_tokens=True)

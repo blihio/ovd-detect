@@ -51,6 +51,11 @@ class OVDPipeline:
         naming_confidence: str = "margin",
         save_evidence: bool = False,
         disabled_sources: Sequence[str] = (),
+        detector_model: Optional[str] = None,
+        clip_model: str = "openai/clip-vit-base-patch32",
+        caption_model: str = "Salesforce/blip-image-captioning-base",
+        precision: str = "fp32",
+        detector_max_side: Optional[int] = None,
     ):
         if mode not in MODES:
             raise ValueError(f"mode 必须是 {MODES} 之一")
@@ -73,6 +78,11 @@ class OVDPipeline:
         self.naming_confidence = naming_confidence
         self.save_evidence = save_evidence
         self.disabled_sources = set(disabled_sources)
+        self.detector_model = detector_model
+        self.clip_model = clip_model
+        self.caption_model = caption_model
+        self.precision = precision
+        self.detector_max_side = detector_max_side
         self.use_prior = use_prior
         self.use_caption = use_caption
         self.use_canon = use_canon
@@ -94,6 +104,8 @@ class OVDPipeline:
             from .detectors import build_detector
             self._det = build_detector(
                 self.detector_name, device=self.device,
+                model_id=self.detector_model, max_side=self.detector_max_side,
+                precision=self.precision,
                 box_threshold=self.box_threshold,
                 text_threshold=self.text_threshold)
         return self._det
@@ -116,7 +128,8 @@ class OVDPipeline:
         """
         if self._namer is None:
             from .naming import LexiconNamer
-            self._namer = LexiconNamer(names, device=self.device)
+            self._namer = LexiconNamer(names, device=self.device, model_id=self.clip_model,
+                                       precision=self.precision)
             self._namer_names = list(names)
         elif list(names) != self._namer_names:
             self._namer.names = list(names)
@@ -127,7 +140,8 @@ class OVDPipeline:
     def _captioner_obj(self):
         if self._captioner is None:
             from .naming import CaptionNamer
-            self._captioner = CaptionNamer(device=self.device)
+            self._captioner = CaptionNamer(device=self.device, model_id=self.caption_model,
+                                           precision=self.precision)
         return self._captioner
 
     def _attr_obj(self):
@@ -203,7 +217,10 @@ class OVDPipeline:
             info["total"] = time.time() - t0
             self.last_info = info
             return dets, info
-        sources["detector"] = det_dets
+        # A generic proposal label supplies a location, not a category name.
+        # Keep its box below, but do not let the word "object" win a naming vote.
+        sources["detector"] = [d for d in det_dets
+                               if d.label.strip().lower() not in {"object", "thing", "item"}]
 
         # ---------- 模式 3/4：类无关提议 ----------
         if self.mode in ("proposal", "full"):

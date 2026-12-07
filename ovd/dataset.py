@@ -57,3 +57,18 @@ def save(path: str, images: Dict, anns: List[Dict], categories: Optional[List[st
 
 def image_path(dataset_root: str, meta: Dict) -> str:
     return os.path.join(dataset_root, meta.get("file", meta["id"]))
+
+
+def open_rgb(path: str):
+    """Read RGB pixels, compositing transparent input onto a white background.
+
+    Direct LA/RGBA -> RGB drops alpha and can turn an entire black-on-clear
+    diagram into an all-black image. Geometry is unchanged by compositing.
+    """
+    from PIL import Image
+    with Image.open(path) as image:
+        if "A" in image.getbands() or "transparency" in image.info:
+            rgba = image.convert("RGBA")
+            background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+            return Image.alpha_composite(background, rgba).convert("RGB")
+        return image.convert("RGB")

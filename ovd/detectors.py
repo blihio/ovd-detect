@@ -38,12 +38,15 @@ class BaseDetector:
 
     def __init__(self, model_id: Optional[str] = None, device: str = "auto",
                  box_threshold: float = 0.30, text_threshold: float = 0.25,
-                 max_side: Optional[int] = None):
+                 max_side: Optional[int] = None, precision: str = "fp32"):
         self.model_id = model_id or DEFAULT_MODELS[self.name]
         self.device = device
         self.box_threshold = box_threshold
         self.text_threshold = text_threshold
         self.max_side = max_side
+        if precision not in ("fp16", "fp32"):
+            raise ValueError("precision must be fp16 or fp32")
+        self.precision = precision
         self._loaded = False
 
     def _pick_device(self):
@@ -73,7 +76,10 @@ class GroundingDinoDetector(BaseDetector):
                 ip.size = {"shortest_edge": int(self.max_side),
                            "longest_edge": int(self.max_side * 1.6)}
         self.model = AutoModelForZeroShotObjectDetection.from_pretrained(self.model_id)
-        self.model.to(self._pick_device()).eval()
+        import torch
+        dev = self._pick_device()
+        dtype = torch.float16 if self.precision == "fp16" and str(dev).startswith("cuda") else torch.float32
+        self.model.to(device=dev, dtype=dtype).eval()
         self._loaded = True
 
     def detect(self, image, query: Query) -> List[Detection]:
@@ -83,7 +89,13 @@ class GroundingDinoDetector(BaseDetector):
         inputs = self.processor(images=image, text=text, return_tensors="pt")
         dev = self._pick_device()
         inputs = {k: (v.to(dev) if hasattr(v, "to") else v) for k, v in inputs.items()}
-        with torch.no_grad():
+        if "pixel_values" in inputs:
+            inputs["pixel_values"] = inputs["pixel_values"].to(self.model.dtype)
+        # Grounding DINO creates some positional/text tensors in fp32. Autocast
+        # keeps linear/attention inputs compatible with fp16 model weights.
+        with torch.no_grad(), torch.autocast(
+                device_type="cuda", dtype=torch.float16,
+                enabled=self.precision == "fp16" and str(dev).startswith("cuda")):
             outputs = self.model(**inputs)
 
         kwargs = dict(target_sizes=[image.size[::-1]])

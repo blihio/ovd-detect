@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ovd import dataset
 from ovd.calibration import TemperatureScaler, nll
-from ovd.experiments import (naming_reliability, naming_samples, replay,
+from ovd.experiments import (detector_baseline, naming_reliability, naming_samples, replay,
                              summarize, tune, validate_records)
 
 
@@ -93,7 +93,8 @@ def main():
     if signature["names"] != other_signature["names"] or any(
             signature[k] != other_signature[k] for k in ("model_id", "prompt_template")):
         parser.error("validation/test caches must share vocabulary, CLIP model and prompt template")
-    for key in ("mode", "detector", "prompt_style", "score_threshold", "no_prior", "no_caption", "device", "lexicon"):
+    for key in ("mode", "detector", "prompt_style", "score_threshold", "no_prior", "no_caption", "device", "lexicon",
+                "precision", "detector_max_side", "detector_model", "clip_model", "caption_model"):
         if val_config.get(key) != test_config.get(key):
             parser.error(f"validation/test collection config differs: {key}")
     val_ids, test_ids = {r["image_id"] for r in val}, {r["image_id"] for r in test}
@@ -125,11 +126,14 @@ def main():
         if not covered.any():
             parser.error(f"no matched in-vocabulary validation regions for size {size}")
         scaler = TemperatureScaler().fit(x[covered], y[covered])
+        test_x, test_y = naming_samples(test, test_gt, names)
+        test_covered = test_y >= 0
         scaler.save(output / f"temperature_{size}.json", names=names, model_id=signature["model_id"],
                     prompt_template=signature["prompt_template"])
         best, grid = tune(val, val_gt, names, scaler)
         settings = {"strategy": best["strategy"], "bonus": best["bonus"], "threshold": best["threshold"]}
         results = {}
+        results["detector_only"] = summarize(detector_baseline(test), test_gt, names, rare)
         for confidence in ("margin", "softmax", "temperature"):
             predictions = replay(test, names, scaler=scaler, confidence=confidence, **settings)
             results[confidence] = summarize(predictions, test_gt, names, rare)
@@ -150,6 +154,8 @@ def main():
             "temperature": scaler.temperature, "fit_regions": int(covered.sum()),
             "validation_nll_before": nll(x[covered], y[covered]),
             "validation_nll_after": nll(x[covered], y[covered], scaler.temperature),
+            "test_nll_before": nll(test_x[test_covered], test_y[test_covered]) if test_covered.any() else None,
+            "test_nll_after": nll(test_x[test_covered], test_y[test_covered], scaler.temperature) if test_covered.any() else None,
             "test": results, "selected": best, "selected_by_strategy": selected_by_strategy,
             "validation_grid": grid, "reliability": naming_reliability(test, test_gt, names, scaler),
             "test_gt_vocabulary_coverage": sum(g["label"] in set(names) for g in test_gt) / len(test_gt)}

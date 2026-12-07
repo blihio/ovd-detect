@@ -202,6 +202,17 @@ class ExperimentTests(unittest.TestCase):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_transparent_diagram_keeps_visible_black_shape(self):
+        from ovd.dataset import open_rgb
+        with tempfile.TemporaryDirectory() as tmp:
+            image = Image.new("LA", (2, 1), (0, 0))
+            image.putpixel((0, 0), (0, 255))
+            path = Path(tmp) / "transparent.png"
+            image.save(path)
+            rgb = open_rgb(str(path))
+            self.assertEqual(rgb.getpixel((0, 0)), (0, 0, 0))
+            self.assertEqual(rgb.getpixel((1, 0)), (255, 255, 255))
+
     def test_existing_canonical_postprocess_remains_available(self):
         class Detector:
             def detect(self, image, query):

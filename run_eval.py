@@ -62,6 +62,11 @@ def main():
     ap.add_argument("--score-threshold", type=float, default=0.30)
     ap.add_argument("--save-vis", action="store_true", help="保存可视化结果")
     ap.add_argument("--device", default="auto")
+    ap.add_argument("--detector-model", help="local detector model directory or HuggingFace ID")
+    ap.add_argument("--clip-model", default="openai/clip-vit-base-patch32")
+    ap.add_argument("--caption-model", default="Salesforce/blip-image-captioning-base")
+    ap.add_argument("--precision", choices=["fp16", "fp32"], default="fp32")
+    ap.add_argument("--detector-max-side", type=int, help="Grounding DINO shortest-edge size (longest=1.6x)")
     ap.add_argument("--lexicon", help="UTF-8 candidate names, one per line")
     ap.add_argument("--fusion-strategy", choices=["noisy_or", "max", "weighted_mean"], default="noisy_or")
     ap.add_argument("--agreement-bonus", type=float, default=0.15)
@@ -96,6 +101,9 @@ def main():
     pipe = OVDPipeline(
         mode=args.mode, detector=args.detector,
         device=args.device, lexicon_names=names,
+        detector_model=args.detector_model, clip_model=args.clip_model,
+        caption_model=args.caption_model, precision=args.precision,
+        detector_max_side=args.detector_max_side,
         box_threshold=args.score_threshold,
         use_prior=not args.no_prior,
         use_caption=not args.no_caption,
@@ -109,6 +117,14 @@ def main():
     )
 
     from PIL import Image
+    cuda = None
+    try:
+        import torch
+        if args.device != "cpu" and torch.cuda.is_available():
+            cuda = torch.cuda
+            cuda.reset_peak_memory_stats()
+    except ImportError:
+        pass
     preds: List[Dict] = []
     rejected: List[Dict] = []
     times: List[float] = []
@@ -116,10 +132,12 @@ def main():
 
     for i, iid in enumerate(img_ids, 1):
         path = dataset.image_path(root, images[iid])
-        image = Image.open(path).convert("RGB")
+        image = dataset.open_rgb(path)
         prompt = build_prompt(cats, args.prompt_style)
         t = time.time()
         dets, info = pipe.run(image, prompt)
+        if cuda is not None:
+            cuda.synchronize()
         dt = time.time() - t
         times.append(dt)
         per_image_info.append({"image_id": iid, **info})
@@ -159,6 +177,9 @@ def main():
         "per_class": res["per_class"],
         "num_images": len(img_ids),
         "avg_latency_s": sum(times) / max(1, len(times)),
+        "warm_avg_latency_s": sum(times[1:]) / len(times[1:]) if len(times) > 1 else None,
+        "cuda_peak_allocated_bytes": cuda.max_memory_allocated() if cuda is not None else None,
+        "cuda_peak_reserved_bytes": cuda.max_memory_reserved() if cuda is not None else None,
         "per_image": per_image_info,
         "predictions": preds,
         "rejected": rejected,
