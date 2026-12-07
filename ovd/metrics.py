@@ -109,14 +109,47 @@ def evaluate(
 
     aps: Dict[str, float] = {}
     for lab in labels:
-        all_preds, all_gts = [], []
-        imgs = set(pred_by_label[lab].keys()) | {
-            img for img, d in gt_by_img.items() if lab in d}
-        for img in imgs:
-            all_preds.extend(pred_by_label[lab].get(img, []))
-            all_gts.extend(gt_by_img.get(img, {}).get(lab, []))
-        ap = average_precision(all_preds, all_gts, iou_thr)
-        aps[lab] = ap
+        # 按类别全局排序，但只在**同一张图内**匹配。
+        # 早期实现把各图的框拍平后直接匹配，会让 A 图的预测命中 B 图的 GT，
+        # 跨图误匹配会显著虚高 AP（tests/test_metrics.py 里有回归用例）。
+        n_gt = sum(len(d.get(lab, [])) for d in gt_by_img.values())
+        if not n_gt:
+            aps[lab] = float("nan")
+            continue
+
+        ranked = [(score, img, box)
+                  for img, values in pred_by_label[lab].items()
+                  for box, score in values]
+        ranked.sort(key=lambda p: -p[0])
+
+        matched: Dict[str, set] = defaultdict(set)
+        tp, fp = [], []
+        for _score, img, box in ranked:
+            gts_here = gt_by_img.get(img, {}).get(lab, [])
+            best_iou, best_j = 0.0, -1
+            for j, gt in enumerate(gts_here):
+                if j in matched[img]:
+                    continue
+                v = iou(box, gt)
+                if v > best_iou:
+                    best_iou, best_j = v, j
+            if best_iou >= iou_thr and best_j >= 0:
+                matched[img].add(best_j)
+                tp.append(1)
+                fp.append(0)
+            else:
+                tp.append(0)
+                fp.append(1)
+
+        if not tp:
+            aps[lab] = 0.0
+            continue
+        tp_cum = [sum(tp[:i + 1]) for i in range(len(tp))]
+        fp_cum = [sum(fp[:i + 1]) for i in range(len(fp))]
+        recall = [t / n_gt for t in tp_cum]
+        precision = [t / (t + f) if (t + f) > 0 else 0.0
+                     for t, f in zip(tp_cum, fp_cum)]
+        aps[lab] = voc_ap(recall, precision)
 
     valid = {k: v for k, v in aps.items() if v == v}   # 去掉 nan
     rare_set = set(rare_labels)
