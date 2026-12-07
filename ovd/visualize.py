@@ -51,19 +51,40 @@ def draw(image: Image.Image, dets: List, out_path: str,
     return out_path
 
 
-def side_by_side(paths: List[str], labels: List[str], out_path: str) -> str:
-    """把多张结果图横向拼接，用于汇报里做方法对比。"""
+def side_by_side(paths: List[str], labels: List[str], out_path: str,
+                 columns: int = 0) -> str:
+    """把多张结果图拼接，用于汇报里做方法对比。
+
+    columns=0 时横向一排（适合 2~3 张）；4 张建议 columns=2 做 2×2 网格，
+    否则单张会被压得太小、文字看不清。
+    """
     imgs = [Image.open(p).convert("RGB") for p in paths]
-    h = max(i.height for i in imgs)
-    imgs = [i.resize((int(i.width * h / i.height), h)) for i in imgs]
-    W = sum(i.width for i in imgs) + 12 * (len(imgs) - 1)
-    canvas = Image.new("RGB", (W, h + 40), (255, 255, 255))
-    d = ImageDraw.Draw(canvas)
     font = _font(18)
-    x = 0
-    for im, lab in zip(imgs, labels):
-        canvas.paste(im, (x, 40))
-        d.text((x + 6, 10), lab, fill=(0, 0, 0), font=font)
-        x += im.width + 12
+    if not columns or columns >= len(imgs):
+        h = max(i.height for i in imgs)
+        imgs2 = [i.resize((int(i.width * h / i.height), h)) for i in imgs]
+        W = sum(i.width for i in imgs2) + 12 * (len(imgs2) - 1)
+        canvas = Image.new("RGB", (W, h + 40), (255, 255, 255))
+        d = ImageDraw.Draw(canvas)
+        x = 0
+        for im, lab in zip(imgs2, labels):
+            canvas.paste(im, (x, 40))
+            d.text((x + 6, 10), lab, fill=(0, 0, 0), font=font)
+            x += im.width + 12
+        canvas.save(out_path, quality=92)
+        return out_path
+
+    rows = (len(imgs) + columns - 1) // columns
+    cell_w = max(i.width for i in imgs)
+    cell_h = max(i.height for i in imgs)
+    canvas = Image.new("RGB", (cell_w * columns + 12 * (columns - 1),
+                               (cell_h + 40) * rows + 12 * (rows - 1)),
+                       (255, 255, 255))
+    d = ImageDraw.Draw(canvas)
+    for k, (im, lab) in enumerate(zip(imgs, labels)):
+        r, c = divmod(k, columns)
+        x, y = c * (cell_w + 12), r * (cell_h + 40 + 12)
+        d.text((x + 6, y + 8), lab, fill=(0, 0, 0), font=font)
+        canvas.paste(im, (x, y + 40))
     canvas.save(out_path, quality=92)
     return out_path
