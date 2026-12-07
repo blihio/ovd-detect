@@ -1,32 +1,37 @@
 ---
-title: [P0][实验] 基线复现与单图耗时标定
-labels: ["P0", "experiment"]
-assignee: A
-estimate: 1.5h
+title: [P0][GPU] 基线复现与耗时标定
+labels: ["P0", "experiment", "gpu"]
+assignee: B
+estimate: 1h
 ---
 
+> **运行环境**：本任务需要 GPU。
+> `device='cuda'`，建议开启 fp16，图像长边 1024。
+> 若 `torch.cuda.is_available()` 为 False，先完成 issue #01 的 GPU 分支。
+
 ## 目标
-在正式跑本组方案之前，先把三类基线跑出来，既提供对比数字，也用来标定耗时、决定评测规模。
+跑出三组基线数字，并标定 GPU 上的单图耗时，决定后续实验规模。
 
 ## 任务清单
-- [ ] 先跑 3 张测时（`--limit 3`），记录单图耗时
-- [ ] 若单图 > 5s，把评测集砍到 60 张，**所有方法统一用同一子集**
-- [ ] 跑闭集反例 `--mode closed --detector yolo`
-- [ ] 跑 `--mode baseline --detector gdino`
-- [ ] 跑 `--mode baseline --detector owlv2`（跑不动可砍，有 gdino 一个基线也能讲）
-- [ ] 汇总成表 `python tools/make_table.py results\*`
+- [ ] 先跑 3 张测时：`--limit 3`
+- [ ] 记录单图耗时；**GPU 上应在 0.3s 以内**，若 > 1s 说明没走 CUDA
+- [ ] 闭集反例：`--mode closed --detector yolo`
+- [ ] `--mode baseline --detector gdino`
+- [ ] `--mode baseline --detector owlv2`
+- [ ] 汇总：`python tools\make_table.py results\*`
 
 ## 验收标准
-- [ ] `results/closed`、`results/baseline_gdino` 各有 `result.json`
-- [ ] 闭集基线在自建类别上分数接近 0（这是汇报里最有力的一页）
-- [ ] 有明确的「单图耗时」数字，供后面所有实验估时
+- [ ] `results/closed`、`baseline_gdino`、`baseline_owlv2` 各有 `result.json`
+- [ ] 闭集在自建类别上接近 0（汇报最有力的一页）
+- [ ] 有 GPU 单图耗时数字，回帖告知全员
 
 ## 参考命令
 ```powershell
-python run_eval.py --data data\testset\annotations.json --mode baseline --limit 3 --out results\_timeit
+$env:HF_ENDPOINT="https://hf-mirror.com"
 python run_eval.py --data data\testset\annotations.json --mode closed --detector yolo --out results\closed
 python run_eval.py --data data\testset\annotations.json --mode baseline --detector gdino --out results\baseline_gdino
+python run_eval.py --data data\testset\annotations.json --mode baseline --detector owlv2 --out results\baseline_owlv2
 ```
 
-## 备注
-`--mode closed` 依赖 ultralytics，装不上就跳过，用 baseline 也能说明闭集问题。
+## 回帖要求
+把 `results_table.md` 贴在 issue 里，A 负责汇总进 PPT。

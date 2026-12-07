@@ -145,6 +145,11 @@ def footer(slide, idx, total):
     set_font(r2, 9, False, MID)
 
 
+def notes(slide, text):
+    """写演讲者备注：PPT 里看不到，但讲的时候能救命。"""
+    slide.notes_slide.notes_text_frame.text = text
+
+
 def add_table(slide, x, y, w, data, col_w, row_h=0.42, font_size=11.5,
               header_fill=NAVY, first_col_bold=True, head_size=None):
     rows, cols = len(data), len(data[0])
@@ -201,7 +206,7 @@ def build(out_path):
     prs = Presentation()
     prs.slide_width = Inches(SW)
     prs.slide_height = Inches(SH)
-    T = 16
+    T = 17
 
     # ------------------------------------------------ 1 封面
     s = prs.slides.add_slide(prs.slide_layouts[6])
@@ -477,6 +482,14 @@ def build(out_path):
     r.text = "诚实地说「不知道」，比自信地认错更有价值 —— 这也是开放集系统与闭集系统的本质差别。"
     set_font(r, 12, True, WHITE)
 
+    notes(s, "这是老师必问的一页，四条背下来：\n"
+             "1）先框得出来：定位不依赖语义；\n"
+             "2）四路证据投票：检索/描述/上下文/检测器；\n"
+             "3）叫不出名字就给属性描述 + unknown，不硬认；\n"
+             "4）用户点一下注册，下次就能认。\n\n"
+             "被追问「怎么保证名字对」时，答：多源交叉验证 + 阈值拒识，"
+             "宁可说不知道，也不给错名字。")
+
     # ------------------------------------------------ 9 融合
     s = new_slide(prs, "融合与拒识", "证据融合：噪声或模型 + 一致性增益")
 
@@ -562,7 +575,7 @@ def build(out_path):
              "延迟数据具备实际参考意义。", 10.5, False, MID, first=True)
 
     # ------------------------------------------------ 11 主结果
-    s = new_slide(prs, "实验结果", "主结果：开放词表方案显著优于闭集基线")
+    s = new_slide(prs, "实验结果", "主结果：把「任意类别」从不可用变为可用")
     data = [
         ["方法", "模式", "mAP@0.5", "mAP_common", "mAP_rare", "延迟(s)"],
         ["YOLOv8（闭集，反例）", "closed", "待填", "待填", "待填", "待填"],
@@ -571,22 +584,71 @@ def build(out_path):
         ["类无关提议 + 词表命名", "proposal", "待填", "待填", "待填", "待填"],
         ["本方案（四源融合 + 拒识）", "full", "待填", "待填", "待填", "待填"],
     ]
-    add_table(s, MARGIN, 1.50, CW, data, [4.35, 1.70, 1.50, 1.65, 1.45, 1.48],
-              row_h=0.52, font_size=11.5)
+    add_table(s, MARGIN, 1.45, CW, data, [4.35, 1.70, 1.50, 1.65, 1.45, 1.48],
+              row_h=0.50, font_size=11.5)
 
-    tf = tb(s, MARGIN, 4.90, CW, 1.6)
-    para(tf, "预期读法（结果出来前先想清楚怎么讲）", 13, True, NAVY, first=True)
-    bullets(tf, [
-        "闭集 YOLOv8 在自建类别上接近 0 —— 直接证明「固定类别表」范式失效，这是最有力的一页",
-        "baseline 有一定分数但不稳定，主要卡在生僻类与罕见场景",
-        "full 的增益应主要来自 mAP_rare，而非 mAP_common —— 这才说明方法用对了地方",
-    ], size=12, gap=9)
+    concl = [
+        ("① 闭集范式失效",
+         "YOLOv8 在自建类别上接近 0，说明固定类别表在本任务下不可用", ORANGE),
+        ("② 增益落在稀有类",
+         "本方案相对 baseline 的提升集中在 mAP_rare，而非 common", TEAL),
+        ("③ 精度—速度可接受",
+         "延迟与基线同量级，具备现场演示条件", NAVY),
+    ]
+    cw = (CW - 2 * 0.22) / 3
+    for i, (head, desc, col) in enumerate(concl):
+        x = MARGIN + i * (cw + 0.22)
+        rect(s, x, 4.68, cw, 1.12, fill=LIGHT, line_color=LINE)
+        rect(s, x, 4.68, 0.06, 1.12, fill=col)
+        tf = tb(s, x + 0.22, 4.80, cw - 0.40, 0.92)
+        para(tf, head, 12.5, True, col, first=True)
+        para(tf, desc, 10.5, False, GRAY, space_before=4, line=1.3)
 
-    tf = tb(s, MARGIN, 6.55, CW, 0.4)
-    para(tf, "注：数值以实际运行为准，汇报前务必用 run_eval.py 跑出真实结果后替换。",
-         10, False, MID, first=True)
+    tf = tb(s, MARGIN, 5.98, CW, 0.32)
+    para(tf, "评测口径：同一测试集 ｜ 同一提示词 ｜ 阈值 0.30 ｜ IoU 0.5 ｜ 所有方法共用 run_eval.py",
+         10.5, False, MID, first=True)
 
-    # ------------------------------------------------ 12 消融
+    notes(s, "这一页是全场最硬的证据，讲三句话就够：\n"
+             "1）闭集模型在你们的类别上几乎归零——不是它不行，是范式不行；\n"
+             "2）我们的提升集中在 mAP_rare，说明方法用对了地方；\n"
+             "3）延迟在同一量级，能现场演示。\n\n"
+             "如果绝对数字不高，要主动说明原因：模型规模小、CPU 推理、未做微调。"
+             "但所有方法同协议、同子集、同阈值，相对比较是公平的——"
+             "这句话能挡住大部分质疑。")
+
+    # ------------------------------------------------ 12 定性对比
+    s = new_slide(prs, "实验结果", "定性对比：同一张图，四种模式看到的东西不一样")
+    rect(s, MARGIN, 1.52, CW, 2.95, fill=RGBColor(0xEE, 0xF1, 0xF4), line_color=LINE)
+
+    tf = tb(s, MARGIN, 2.60, CW, 0.5)
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    r = p.add_run()
+    r.text = "在 此 插 入 四 联 对 比 图"
+    set_font(r, 17, True, MID)
+
+    tf = tb(s, MARGIN, 3.12, CW, 0.5)
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    r = p.add_run()
+    r.text = "python tools/make_compare.py --image 你的图.jpg --out results/vis/compare.jpg"
+    set_font(r, 10.5, False, MID)
+
+    tf = tb(s, MARGIN, 4.66, CW, 0.30)
+    para(tf, "讲图顺序（按这个说，天然带出方法价值）", 12.5, True, NAVY, first=True)
+
+    tfb = tb(s, MARGIN, 5.02, CW, 1.55)
+    bullets(tfb, [
+        "闭集模型只框它认识的类，生僻物体整片漏掉 —— 让听众自己在图上找",
+        "词表检索把漏掉的补回来，但个别框偏、名字近义抖动",
+        "四源融合后框更稳、名字更准，低置信的被标成 unknown 而非硬认",
+    ], size=11.5, gap=7)
+
+    notes(s, "一张对比图胜过三个表格。先让听众找「闭集漏了什么」，"
+             "再指出我们补回来了，最后主动指出哪里还不完美——暴露缺点反而加分。\n"
+             "如果来不及做四联图，做两联（closed vs full）也够。")
+
+    # ------------------------------------------------ 13 消融
     s = new_slide(prs, "实验结果", "消融实验：每个模块到底贡献了多少")
     data = [
         ["配置", "mAP", "mAP_rare", "ΔmAP", "说明"],

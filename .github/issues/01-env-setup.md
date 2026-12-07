@@ -1,37 +1,36 @@
 ---
-title: [P0][基建] 环境搭建、权重下载与仓库初始化
+title: [P0][基建] 环境搭建：CPU 与 GPU 两条线
 labels: ["P0", "infra"]
-assignee: A
+assignee: all
 estimate: 0.5h
 ---
 
 ## 目标
-让每个人在自己的电脑上能跑通单图推理，确认整条链路可用。
+四人都能跑通自己那部分，且**权重只下载一次、组内共享**。
 
-## 任务清单
-- [ ] 克隆仓库并安装依赖 `pip install -r requirements.txt`
-- [ ] 配置镜像：`pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple`
-- [ ] 配置 HuggingFace 镜像：`$env:HF_ENDPOINT="https://hf-mirror.com"`（每个新窗口都要设）
-- [ ] 跑通逻辑自检 `python tests/smoke.py`，看到「全部纯逻辑自测通过」
-- [ ] 下载并跑通 Grounding DINO tiny（约 700MB）
-- [ ] 把耗时填到下方「实测记录」
+## A（你，无可用 GPU）
+- [ ] `pip install -r requirements.txt`
+- [ ] `pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple`
+- [ ] `python tests/smoke.py` → 看到「全部纯逻辑自测通过」
+- [ ] **不要**在本机下载模型权重（2GB 显存放不下，也会拖慢你）
+
+## B / C / D（有 GPU）
+- [ ] 确认显卡：`nvidia-smi`
+- [ ] 装 CUDA 版 torch：
+      `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124`
+- [ ] 验证：`python -c "import torch;print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"`
+      必须输出 `True` 和显卡型号
+- [ ] `python tests/smoke.py` 通过
+- [ ] 下载权重并验证单图推理（见 issue #02 之后的命令）
+
+## 权重分发（重要）
+三个人各下一遍 2.3GB 很浪费。约定：
+- [ ] 由 **B** 先下齐，把 HuggingFace 缓存目录打包
+      （默认 `C:\Users\<用户>\.cache\huggingface`）
+- [ ] 传到群文件，其他人解压到同路径
+- [ ] 或统一设 `$env:HF_ENDPOINT="https://hf-mirror.com"` 各自下载
 
 ## 验收标准
-- [ ] 四人各自的环境都能跑出 `OK`
-- [ ] 已知本机 GPU 为 MX450 / 2GB、torch 为 CPU 版，确认走 CPU 小模型路线
-
-## 参考命令
-```powershell
-cd ovd-detect
-python tests\smoke.py
-$env:HF_ENDPOINT="https://hf-mirror.com"
-python -c "from PIL import Image; from ovd import OVDPipeline; import numpy as np; img=Image.fromarray((np.random.rand(480,640,3)*255).astype('uint8')); p=OVDPipeline(mode='baseline'); r,i=p.run(img,'检测图中的猫'); print('OK', len(r), i['timings'])"
-```
-
-## 实测记录
-| 机器 | torch | 单图耗时 | 备注 |
-|---|---|---|---|
-| A |  |  |  |
-| B |  |  |  |
-| C |  |  |  |
-| D |  |  |  |
+- [ ] A 能跑 `tests/smoke.py`，不需要模型
+- [ ] B/C/D 各自 `torch.cuda.is_available()` 为 True
+- [ ] 至少一台机器成功跑出单图推理结果

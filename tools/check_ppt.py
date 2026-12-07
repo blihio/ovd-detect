@@ -13,6 +13,13 @@ from __future__ import annotations
 
 import math
 import sys
+from typing import List
+
+# Windows 控制台默认 GBK，遇到框线字符会崩，统一改成容错输出
+try:
+    sys.stdout.reconfigure(errors="replace")
+except Exception:
+    pass
 
 from pptx import Presentation
 from pptx.util import Emu
