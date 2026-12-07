@@ -22,32 +22,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install numpy pillow
 
-      - name: 纯逻辑自测（提示词解析 / AP / 融合）
+      - name: 纯逻辑自测
         run: python tests/smoke.py
 
       - name: 层级词表与属性验证单测
         run: python tests/test_hierarchy_attr.py
+
+      - name: 数据集格式校验
+        run: python tests/validate_dataset.py data/testset/annotations.json
 
       - name: 脚本语法检查
         run: |
           python -m py_compile run_eval.py
           python -m py_compile ovd/*.py
           python -m py_compile tools/*.py
-
-      - name: 数据集格式校验
-        run: |
-          python - <<'PY'
-          import json, sys
-          p = "data/testset/annotations.json"
-          d = json.load(open(p, encoding="utf-8"))
-          imgs = {i["id"] for i in d["images"]}
-          anns = d["annotations"]
-          assert imgs, "没有图片"
-          bad = [a for a in anns if a["image_id"] not in imgs]
-          assert not bad, f"{len(bad)} 条标注指向不存在的图片"
-          for a in anns:
-              x1, y1, x2, y2 = a["box"]
-              assert x2 > x1 and y2 > y1, f"非法框 {a}"
-          cats = {a["label"] for a in anns}
-          print(f"OK: {len(imgs)} 图 / {len(anns)} 框 / {len(cats)} 类")
-          PY
