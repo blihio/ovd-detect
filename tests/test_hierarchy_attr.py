@@ -3,6 +3,13 @@
 
     python tests/test_hierarchy_attr.py
 """
+
+try:
+    import sys as _sys
+    _sys.stdout.reconfigure(errors='replace')
+except Exception:
+    pass
+
 import os
 import sys
 
@@ -79,4 +86,4 @@ kept = apply_attribute_gate(dets2, pmat, ["red", "blue", "green"], "red", 0.5)
 check(len(kept) == 1, f"只保留红色，实际 {len(kept)}")
 check("attr_rejected" in dets2[1].meta, "被拒的应记录原因")
 
-print(f"全部 {ok} 项断言通过 ✅")
+print(f"全部 {ok} 项断言通过 [OK]")

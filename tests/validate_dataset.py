@@ -12,6 +12,12 @@
 """
 from __future__ import annotations
 
+try:
+    import sys as _sys
+    _sys.stdout.reconfigure(errors='replace')
+except Exception:
+    pass
+
 import json
 import os
 import sys
@@ -77,7 +83,7 @@ def main(path="data/testset/annotations.json"):
             print("  -", e)
         return 1
 
-    print("校验通过 ✅")
+    print("校验通过 [OK]")
     return 0
 
 
