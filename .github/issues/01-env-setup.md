@@ -8,11 +8,16 @@ estimate: 0.5h
 ## 目标
 四人都能跑通自己那部分，且**权重只下载一次、组内共享**。
 
-## A（你，无可用 GPU）
+## A（你，2GB 显存）
 - [ ] `pip install -r requirements.txt`
 - [ ] `pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple`
 - [ ] `python tests/smoke.py` → 看到「全部纯逻辑自测通过」
-- [ ] **不要**在本机下载模型权重（2GB 显存放不下，也会拖慢你）
+- [ ] **可以装 CUDA**（你想做属性验证就必须装）：
+      `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124`
+- [ ] 验证：`python -c "import torch;print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"`
+- [ ] 显存红线：只跑 **CLIP ViT-B/32** 这一级别（fp16 约 350MB）。
+      **不要**在本机跑 OWLv2-base@960 / SAM / Grounding DINO 大图，必 OOM
+- [ ] 跑 issue 15 之前先把 `batch` 设为 4~8，图像长边 640
 
 ## B / C / D（有 GPU）
 - [ ] 确认显卡：`nvidia-smi`

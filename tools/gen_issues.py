@@ -40,11 +40,16 @@ ISSUES = [
         "body": """## 目标
 四人都能跑通自己那部分，且**权重只下载一次、组内共享**。
 
-## A（你，无可用 GPU）
+## A（你，2GB 显存）
 - [ ] `pip install -r requirements.txt`
 - [ ] `pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple`
 - [ ] `python tests/smoke.py` → 看到「全部纯逻辑自测通过」
-- [ ] **不要**在本机下载模型权重（2GB 显存放不下，也会拖慢你）
+- [ ] **可以装 CUDA**（你想做属性验证就必须装）：
+      `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124`
+- [ ] 验证：`python -c "import torch;print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"`
+- [ ] 显存红线：只跑 **CLIP ViT-B/32** 这一级别（fp16 约 350MB）。
+      **不要**在本机跑 OWLv2-base@960 / SAM / Grounding DINO 大图，必 OOM
+- [ ] 跑 issue 15 之前先把 `batch` 设为 4~8，图像长边 640
 
 ## B / C / D（有 GPU）
 - [ ] 确认显卡：`nvidia-smi`
@@ -208,12 +213,13 @@ python run_eval.py --data data\\testset\\annotations.json --mode baseline --dete
 - [ ] 实现更严谨的校准：温度缩放 / 分位数归一化 / 等渗回归（三选一）
 - [ ] 对比校准前后的 mAP 与 unknown 判别质量，画 reliability diagram
 - [ ] 词表规模实验：100 / 182 / 500 类，观察精度与噪声的权衡
-- [ ] 同义词问题：cup / mug / tumbler 互相压制 → 同义词合并或层级约束
+
+> 同义词压制问题已移交 A（issue #16），你专注校准即可。
 
 ## 验收标准
 - [ ] 校准前后对比数字
 - [ ] 词表规模曲线或表格
-- [ ] 同义词改进方案 + 效果
+- [ ] reliability diagram 一张
 
 ## 个人创新点（写进你的报告）
 检索式命名的置信度校准，以及词表规模—精度权衡的量化分析。
@@ -476,6 +482,91 @@ python tools\\oracle_eval.py --data data\\testset\\annotations.json --out result
 ## 个人创新点（写进你的报告）
 基于 oracle 提议的模块归因方法，把端到端指标拆解为定位与命名两部分，
 从而给出可执行的改进方向，而不是笼统地「效果不好」。
+""",
+    },
+    {
+        "id": "15",
+        "slug": "attr-verifier",
+        "title": "[P1][GPU] 属性约束验证器：CLIP 零样本属性判别",
+        "labels": ["P1", "module:A", "gpu"],
+        "assignee": "A",
+        "estimate": "4h",
+        "body": """> **运行环境**：2GB 显存够用。CLIP ViT-B/32 fp16 约 350MB，
+> batch 设 4~8、图像长边 640 即可。**不要**在本机跑 OWLv2/SAM。
+>
+> 这是 A 从「打杂」转向技术模块的关键任务。
+
+## 问题
+提示词「找出红色的杯子」被解析成 `{noun: cup, color: red}` 之后，
+检测器只能保证框里是杯子，**不能保证是红的**。
+不做属性验证的话，「红色的杯子」和「杯子」在系统里没有区别。
+
+## 已给的骨架
+`ovd/attributes.py` 已实现：
+- `AttributeVerifier.probabilities()`：对每个候选框，构造互斥描述
+  `"a red cup" / "a blue cup" / ...`，算图像—文本相似度并 softmax
+- `decide()` / `apply_attribute_gate()`：纯逻辑的判别与过滤（已有单测）
+- `tests/test_hierarchy_attr.py` 中 20 条断言已通过
+
+## 你要做的
+- [ ] 把 `AttributeVerifier` 接入 `pipeline.py`，加开关 `--attr-gate`
+- [ ] 构造属性测试子集：10–20 张有明确颜色/状态的图（红杯子、蓝书、黑键盘…）
+- [ ] 评测属性过滤的 Precision / Recall（人工核对被拒框对错）
+- [ ] 调阈值（0.3 / 0.5 / 0.7），画「阈值—保留率—正确率」曲线
+- [ ] 端到端消融：开/关属性门控的 mAP 变化
+- [ ] 记录显存占用，确认 2GB 能稳定跑
+
+## 验收标准
+- [ ] `--attr-gate` 开关可用
+- [ ] 属性过滤 P/R 有数字
+- [ ] 阈值曲线一张
+- [ ] 端到端消融一行数字
+- [ ] 显存占用 < 1.8GB
+
+## 个人创新点（写进你的报告）
+用互斥候选集 + softmax 做零样本属性判别（而非粗糙的正负例二分类），
+并给出阈值选择依据；把「任意提示」从「只认类别」推进到「认属性」。
+""",
+    },
+    {
+        "id": "16",
+        "slug": "hierarchy",
+        "title": "[P1][CPU] 层级词表与同义词归并",
+        "labels": ["P1", "module:A", "cpu"],
+        "assignee": "A",
+        "estimate": "3h",
+        "body": CPU_NOTE + """
+## 问题
+一只杯子，词表里 `cup` / `mug` / `tumbler` 三个名字分数接近，模型在图片间抖动。
+后果：AP 被拆到多个类、同一物体重复框、输出名字不稳定。
+
+## 已给的骨架
+`ovd/hierarchy.py` 已实现（20 条单测已通过）：
+- `canonical()`：近义词 → 规范名
+- `canonicalize_dets()`：归并 + 组内重新 NMS
+- `hypernym()`：上位词兜底
+- `coverage()` / `suggest_missing()`：词表覆盖率与缺失类别
+
+## 你要做的
+- [ ] 把 `canonicalize_dets` 接到 pipeline 后处理，加开关 `--canon`
+- [ ] 统计词表覆盖率，输出**缺失类别清单**（扩词表的直接依据）
+- [ ] 两套评测口径都跑：原始标签 vs 归并后标签
+- [ ] 消融：归并前 / 归并后的 mAP 对比
+- [ ] 补充同义词组（当前 24 组，按你们实际类别扩到 40+）
+
+## 注意事项
+归并 GT 会改变评测口径，**必须在报告里写明**，并同时给出原始口径的数字。
+不能只报归并后更好看的那一组。
+
+## 验收标准
+- [ ] `--canon` 开关可用
+- [ ] 两套口径的 mAP 都有
+- [ ] 覆盖率与缺失类别清单
+- [ ] 消融能解释「为什么归并后 mAP 上升」
+
+## 个人创新点（写进你的报告）
+开放词表下的层级词表约束：用同义词归并与上位词兜底抑制近义抖动，
+并量化词表覆盖率对系统上限的影响。
 """,
     },
 ]
