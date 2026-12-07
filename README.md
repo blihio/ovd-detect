@@ -1,0 +1,143 @@
+# 开放词表目标检测（Open-Vocabulary Detection）
+
+> 课程项目：给定**任意图像**与**任意文本提示**，检测图中全部目标并给出名称。
+> 核心是把检测拆成「类无关定位」+「开放词表命名」，从而同时应对
+> 任意场景、任意类别、无标注数据三个难点。
+
+---
+
+## 项目简介
+
+常规目标检测器在训练时固定类别集合，遇到新类别、新场景或没有标注数据时直接失效。
+本项目提出一种开放词表检测方案，把「在哪里」与「是什么」解耦：
+
+```
+图像 + 提示词
+   │
+   ├─ ① 提示词解析      自由文本 → {目标, 属性, 关系, 计数}
+   ├─ ② 类无关候选生成  只问「哪里像物体」，不问「是什么」
+   ├─ ③ 多源开放词表命名 词表检索 + 生成式描述 + 上下文先验 + 检测器输出
+   └─ ④ 融合与拒识      noisy-OR 证据融合 + 一致性增益 + unknown 判定
+```
+
+关键设计：
+
+- **定位不依赖语义** → 换场景不掉点
+- **类别是文本而非参数** → 任意类别零训练可用
+- **四源证据融合** → 单一来源会漏会编，融合才稳
+- **开放集拒识** → 叫不出名字时给属性描述并标 `unknown`，而不是硬认一个错类
+
+---
+
+## 快速开始
+
+```bash
+# 1. 安装依赖
+pip install -r requirements.txt
+
+# 2. 国内镜像（下载 HuggingFace 权重必需）
+#    Windows PowerShell:
+$env:HF_ENDPOINT="https://hf-mirror.com"
+#    Linux / macOS:
+export HF_ENDPOINT=https://hf-mirror.com
+
+# 3. 逻辑自检（不下载模型，秒级）
+python tests/smoke.py
+
+# 4. 单图推理
+python -c "
+from PIL import Image
+from ovd import OVDPipeline
+pipe = OVDPipeline(mode='full')
+res, info = pipe.run(Image.open('demo.jpg'), '找出红色的杯子和蓝色的书')
+for d in res: print(d.label, round(d.score, 3))
+"
+
+# 5. 批量评测
+python run_eval.py --data data/testset/annotations.json --mode full --out results/full
+```
+
+首次运行会下载 `grounding-dino-tiny`（约 700MB）、`clip-vit-base-patch32`（约 600MB）、
+`blip-image-captioning-base`（约 1GB）。想跳过 BLIP 用 `use_caption=False`。
+
+---
+
+## 目录结构
+
+```
+ovd/
+  prompt_parser.py   提示词解析：自由文本 → 结构化查询（含中英映射）
+  lexicon.py         开放词表：核心 / 生僻 / 领域三层词表
+  detectors.py       检测器封装：gdino / owlv2 / yoloe / yolo_world / yolo
+  naming.py          多源命名：词表检索 + 生成式描述 + 上下文先验
+  fusion.py          融合与拒识：区域聚类 + noisy-OR + 一致性增益
+  metrics.py         VOC-AP / mAP / mAP_rare（不依赖 pycocotools）
+  pipeline.py        端到端编排，四种运行模式
+  dataset.py         数据集读写
+  visualize.py       结果可视化
+
+run_eval.py          批量评测入口
+tools/
+  prepare_images.py  网络图片批量整理（缩放/转 JPG/去重/重命名）
+  convert_coco.py    COCO 标注 → 本项目格式
+  make_table.py      实验结果汇总成 Markdown 表
+  build_ppt.py       生成汇报 PPT
+  build_report_template.py  生成课程报告模板
+  gen_issues.py      生成 GitHub issue 文件
+  create_issues.py   用 gh CLI 批量创建 issue
+tests/smoke.py       纯逻辑自测（无需模型）
+docs/
+  DATA_GUIDE.md      数据采集与标注指南
+  PLAN_48H.md        48 小时执行计划
+```
+
+---
+
+## 四种运行模式
+
+| mode | 含义 | 作用 |
+|---|---|---|
+| `closed` | 闭集 YOLOv8 | 反例：换类别即失效 |
+| `baseline` | 开放词表检测器直接推理 | 现有方法上限 |
+| `proposal` | 类无关提议 + 词表命名 | 去掉检测器词表依赖 |
+| `full` | 四源融合 + 上下文先验 + 拒识 | 本方案 |
+
+---
+
+## 团队协作流程
+
+1. 从 `main` 拉分支：`git checkout -b feat/<你的模块>`
+2. 在 GitHub Issues 里认领一个任务（按 assignee 或评论「我来做」）
+3. 本地开发，提交前跑 `python tests/smoke.py`
+4. 提 PR，标题写 `[模块] 简述`，描述里关联 issue（`Closes #3`）
+5. 至少一人 review 后合并
+
+**数据与权重不入库**（见 `.gitignore`）。新同学第一次跑之前先看 `docs/DATA_GUIDE.md`。
+
+---
+
+## 四人分工
+
+| 成员 | 模块 | 差异化创新点 | 专属消融 |
+|---|---|---|---|
+| A（组长） | 系统集成 / 提示词解析 / 评测 | 自由文本 → 结构化查询与属性约束过滤 | 属性约束开关、提示词改写 |
+| B | 类无关候选生成 / 数据 | 经典提议与深度提议的混合策略 | 提议召回率、经典 vs. SAM |
+| C | 命名与融合（核心） | 四源噪声或融合 + 一致性增益 | 逐源移除的 mAP_rare 变化 |
+| D | 鲁棒性 / 可视化 | 退化图像前端增强 | 预处理开关 |
+
+> 课程要求四人报告有实质差异，差异点固定在「模块 + 创新点 + 消融」三个维度。
+
+---
+
+## 已知限制
+
+1. 中英映射靠内置词表（`ZH2EN` 约 100 词），生僻中文需翻译兜底
+2. 各源分数未严格校准，当前用源权重 + 一致性增益近似
+3. 上下文先验是手写场景常识表，覆盖有限
+4. 词表 182 类时噪声可控，扩到 2 万类需要更强的负样本抑制
+
+---
+
+## 许可
+
+仅供课程学习使用。第三方模型权重遵循其各自许可（Grounding DINO、OWLv2 等）。

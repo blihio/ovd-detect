@@ -1,0 +1,260 @@
+# -*- coding: utf-8 -*-
+"""端到端流水线：提示词 -> 检测 -> 命名 -> 融合 -> 结构化输出
+
+四种运行模式，正好构成汇报里的对比矩阵：
+
+  closed    闭集 YOLOv8            —— 反例：换类别就失效
+  baseline  开放词表检测器直接推理   —— 现有模型的零样本上限
+  proposal  类无关提议 + 词表命名   —— 不依赖检测器词表
+  full      四源融合 + 上下文先验 + 拒识  —— 本组方案
+
+用法：
+    from ovd import OVDPipeline
+    pipe = OVDPipeline(mode="full")
+    results, info = pipe.run(image, "找出红色的杯子和蓝色的书")
+"""
+from __future__ import annotations
+
+import time
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+from .fusion import (Detection, class_agnostic_nms, fuse_regions, nms,
+                     reject_unknown)
+from .prompt_parser import Query, parse
+
+MODES = ("closed", "baseline", "proposal", "full")
+
+
+class OVDPipeline:
+    """开放词表检测流水线。"""
+
+    def __init__(
+        self,
+        mode: str = "full",
+        detector: str = "gdino",
+        device: str = "auto",
+        box_threshold: float = 0.30,
+        text_threshold: float = 0.25,
+        lexicon_names: Optional[Sequence[str]] = None,
+        use_prior: bool = True,
+        use_caption: bool = True,
+        reject_threshold: float = 0.85,
+        min_votes: int = 1,
+    ):
+        if mode not in MODES:
+            raise ValueError(f"mode 必须是 {MODES} 之一")
+        self.mode = mode
+        self.detector_name = "yolo" if mode == "closed" else detector
+        self.device = device
+        self.box_threshold = box_threshold
+        self.text_threshold = text_threshold
+        self.reject_threshold = reject_threshold
+        self.min_votes = min_votes
+        self.use_prior = use_prior
+        self.use_caption = use_caption
+        self.lexicon_names = lexicon_names
+        self._det = None
+        self._generic = None
+        self._namer = None
+        self._namer_names = None
+        self._captioner = None
+        self._prior = None
+        self.last_info: Dict = {}
+
+    # ------------------------------------------------------------ 惰性加载
+    def _detector(self):
+        if self._det is None:
+            from .detectors import build_detector
+            self._det = build_detector(
+                self.detector_name, device=self.device,
+                box_threshold=self.box_threshold,
+                text_threshold=self.text_threshold)
+        return self._det
+
+    def _generic_detector(self):
+        """类无关提议用的检测器实例。
+
+        必须缓存：早期版本在这里每张图都 build 一次，导致权重被反复加载，
+        120 张图会慢到无法接受。
+        """
+        if self._generic is None:
+            from .detectors import build_detector
+            self._generic = build_detector(
+                self.detector_name, device=self.device,
+                box_threshold=self.box_threshold,
+                text_threshold=self.text_threshold)
+        return self._generic
+
+    def _namer_obj(self, names: Sequence[str]):
+        """命名器按词表缓存。
+
+        上下文先验会按图缩小词表，因此这里必须检测词表是否变化；
+        变化时更新 names 并让文本嵌入重新计算，否则会一直沿用第一张图的词表。
+        """
+        if self._namer is None:
+            from .naming import LexiconNamer
+            self._namer = LexiconNamer(names, device=self.device)
+            self._namer_names = list(names)
+        elif list(names) != self._namer_names:
+            self._namer.names = list(names)
+            self._namer._text_emb = None
+            self._namer_names = list(names)
+        return self._namer
+
+    def _captioner_obj(self):
+        if self._captioner is None:
+            from .naming import CaptionNamer
+            self._captioner = CaptionNamer(device=self.device)
+        return self._captioner
+
+    # ------------------------------------------------------------ 主流程
+    def run(self, image, prompt: str) -> Tuple[List[Detection], Dict]:
+        t0 = time.time()
+        query = parse(prompt)
+        info: Dict = {"prompt": prompt, "mode": self.mode,
+                      "parsed": [t.__dict__ for t in query.targets]}
+        timings: Dict[str, float] = {}
+
+        # ---------- 模式 1：闭集（反例） ----------
+        if self.mode == "closed":
+            t = time.time()
+            dets = self._detector().detect(image, query)
+            timings["detect"] = time.time() - t
+            dets = nms(dets, 0.5)
+            info["timings"] = timings
+            info["total"] = time.time() - t0
+            self.last_info = info
+            return dets, info
+
+        # ---------- 词表（可能被上下文先验缩小） ----------
+        import os
+        from . import lexicon as lex
+        base_names = list(self.lexicon_names) if self.lexicon_names else lex.full_lexicon()
+        names = base_names
+        if self.mode == "full" and self.use_prior:
+            t = time.time()
+            from .naming import ContextPrior
+            if self._prior is None:
+                self._prior = ContextPrior(base_names, self._captioner_obj()
+                                           if self.use_caption else None)
+            names, prior_reason = self._prior.narrow(image)
+            timings["context_prior"] = time.time() - t
+            info["context_prior"] = prior_reason
+
+        sources: Dict[str, List[Detection]] = {}
+
+        # ---------- 模式 2：检测器直接推理 ----------
+        t = time.time()
+        det_dets = self._detector().detect(image, query)
+        timings["detect"] = time.time() - t
+        if self.mode == "baseline":
+            dets = nms(det_dets, 0.5)
+            info["timings"] = timings
+            info["total"] = time.time() - t0
+            self.last_info = info
+            return dets, info
+        sources["detector"] = det_dets
+
+        # ---------- 模式 3/4：类无关提议 ----------
+        if self.mode in ("proposal", "full"):
+            t = time.time()
+            generic = self._generic_detector()
+            generic_query = parse("检测图中的所有目标")
+            proposals = generic.detect(image, generic_query)
+            timings["proposal"] = time.time() - t
+            info["num_proposals"] = len(proposals)
+
+            # 提议框 = 检测器框 + 类无关框，统一去重
+            all_boxes = [d.box for d in det_dets] + [p.box for p in proposals]
+            all_boxes = self._dedup_boxes(all_boxes, 0.55)
+
+            # 词表检索命名
+            t = time.time()
+            namer = self._namer_obj(names)
+            named = namer.name_boxes(image, all_boxes, topk=5)
+            timings["lexicon"] = time.time() - t
+
+            lex_dets: List[Detection] = []
+            for box, cands in zip(all_boxes, named):
+                if not cands:
+                    continue
+                # 用"第一名与第二名之间的间距"作为置信度：区分度越高越可信
+                top_s = cands[0][1]
+                second_s = cands[1][1] if len(cands) > 1 else top_s - 1.0
+                p = float(1.0 / (1.0 + np.exp(-(top_s - second_s) * 1.0)))
+                lex_dets.append(Detection(box=list(box), score=p,
+                                          label=cands[0][0], source="lexicon",
+                                          meta={"topk": cands}))
+            sources["lexicon"] = lex_dets
+
+            # 生成式命名（可选）
+            if self.mode == "full" and self.use_caption:
+                t = time.time()
+                caps = self._captioner_obj().caption_boxes(image, all_boxes)
+                cap_dets = self._captions_to_dets(all_boxes, caps, names)
+                timings["caption"] = time.time() - t
+                info["num_caption_hits"] = len(cap_dets)
+                if cap_dets:
+                    sources["caption"] = cap_dets
+
+            t = time.time()
+            fused = fuse_regions(
+                [d for v in sources.values() for d in v],
+                iou_thr=0.55, agreement_bonus=0.15,
+                min_votes_for_named=self.min_votes,
+                source_weights={"detector": 1.0, "lexicon": 0.9, "caption": 0.8})
+            timings["fuse"] = time.time() - t
+
+            fused = class_agnostic_nms(fused, 0.65)
+            fused = reject_unknown(fused, self.reject_threshold, self.min_votes)
+
+            info["timings"] = timings
+            info["total"] = time.time() - t0
+            info["num_sources"] = {k: len(v) for k, v in sources.items()}
+            self.last_info = info
+            return fused, info
+
+        # ---------- 模式 4 的退化分支 ----------
+        info["timings"] = timings
+        info["total"] = time.time() - t0
+        self.last_info = info
+        return nms(sources.get("detector", []), 0.5), info
+
+    # ------------------------------------------------------------ 辅助
+    @staticmethod
+    def _dedup_boxes(boxes: Sequence[Sequence[float]], thr: float = 0.55) -> List[List[float]]:
+        from .fusion import iou
+        keep: List[List[float]] = []
+        for b in boxes:
+            b = [float(v) for v in b]
+            if all(iou(b, k) < thr for k in keep):
+                keep.append(b)
+        return keep
+
+    @staticmethod
+    def _captions_to_dets(boxes, caps, names, score: float = 0.62) -> List[Detection]:
+        """把区域描述里的名词短语对齐到词表名字，生成 caption 证据源。"""
+        name_set = {n.lower(): n for n in names}
+        out: List[Detection] = []
+        for box, cap in zip(boxes, caps):
+            if not cap:
+                continue
+            c = cap.lower()
+            hits = [orig for low, orig in name_set.items() if low in c]
+            if not hits:
+                continue
+            # 取最长的命中词，避免 "cup" 命中 "cupboard"
+            best = max(hits, key=len)
+            out.append(Detection(box=list(box), score=score, label=best,
+                                 source="caption", meta={"caption": cap}))
+        return out
+
+
+def run_once(image_path: str, prompt: str, mode: str = "full", **kwargs):
+    """单图推理的便捷函数，供 demo / 调试使用。"""
+    from PIL import Image
+    pipe = OVDPipeline(mode=mode, **kwargs)
+    image = Image.open(image_path).convert("RGB")
+    return pipe.run(image, prompt)

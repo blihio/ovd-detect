@@ -1,0 +1,35 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ---- 数据与结果（体积大，不入库）----
+data/
+results/
+!data/.gitkeep
+!results/.gitkeep
+
+# ---- 模型权重 ----
+*.pt
+*.pth
+*.onnx
+*.safetensors
+models/
+weights/
+.cache/
+~$*
+
+# ---- 生成物 ----
+tests/smoke_out.txt
+results_table.md
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

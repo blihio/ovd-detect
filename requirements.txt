@@ -1,0 +1,10 @@
+# 核心依赖（CPU 也能跑，GPU 更快）
+torch>=2.2
+torchvision>=0.17
+transformers>=4.40
+numpy>=1.24
+Pillow>=10.0
+opencv-python>=4.8
+
+# 可选：实时开放词表检测（YOLOE / YOLO-World），不装也不影响 gdino/owlv2
+# ultralytics>=8.3.0
