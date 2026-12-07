@@ -87,6 +87,9 @@ def main():
     args = parser.parse_args()
     val, signature, val_config = load_cache(args.validation)
     test, other_signature, test_config = load_cache(args.test)
+    for config in (val_config, test_config):
+        if any(config.get(k) for k in ("canon", "canon_gt", "attr_gate")):
+            parser.error("offline replay requires raw-label caches without canon/canon-gt/attr-gate")
     if signature["names"] != other_signature["names"] or any(
             signature[k] != other_signature[k] for k in ("model_id", "prompt_template")):
         parser.error("validation/test caches must share vocabulary, CLIP model and prompt template")
@@ -109,7 +112,7 @@ def main():
     output = Path(args.out)
     output.mkdir(parents=True, exist_ok=True)
     report = {"validation_images": sorted(val_ids, key=str), "test_images": sorted(test_ids, key=str),
-              "collection_config": val_config, "selection_metric": "validation detection F1 at IoU=0.5",
+              "collection_config": val_config, "selection_metric": "validation known-class detection F1 at IoU=0.5",
               "vocabularies": {}, "skipped_sizes": []}
     for requested in dict.fromkeys(int(s) for s in args.sizes.split(",")):
         size = requested or len(signature["names"])

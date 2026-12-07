@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -201,6 +202,35 @@ class ExperimentTests(unittest.TestCase):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_existing_canonical_postprocess_remains_available(self):
+        class Detector:
+            def detect(self, image, query):
+                return [Detection([0, 0, 10, 10], 0.7, "mug", "detector")]
+        pipe = OVDPipeline(mode="baseline", use_canon=True, fusion_strategy="max")
+        pipe._det = Detector()
+        predictions, _ = pipe.run(Image.new("RGB", (20, 20)), "cup")
+        self.assertEqual(predictions[0].label, "cup")
+
+    def test_run_eval_limit_uses_only_processed_ground_truth(self):
+        import run_eval
+        class Pipeline:
+            def __init__(self, **kwargs):
+                pass
+            def run(self, image, prompt):
+                return [Detection([0, 0, 10, 10], 0.9, "cup")], {}
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            Image.new("RGB", (20, 20)).save(tmp / "image.jpg")
+            data = {"images": [{"id": iid, "file": "image.jpg"} for iid in ("a", "b")],
+                    "annotations": [{"image_id": iid, "label": "cup", "box": [0, 0, 10, 10]} for iid in ("a", "b")]}
+            (tmp / "data.json").write_text(json.dumps(data), encoding="utf-8")
+            with patch.object(run_eval, "OVDPipeline", Pipeline), patch.object(sys, "argv", [
+                "run_eval.py", "--data", str(tmp / "data.json"), "--out", str(tmp / "out"), "--limit", "1"]):
+                run_eval.main()
+            result = json.loads((tmp / "out/result.json").read_text(encoding="utf-8"))
+            self.assertEqual(result["image_ids"], ["a"])
+            self.assertEqual(result["metrics"]["mAP"], 1)
+
     def test_cached_pipeline_evidence_and_fusion_without_models(self):
         class Detector:
             def detect(self, image, query):

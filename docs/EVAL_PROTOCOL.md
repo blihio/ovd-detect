@@ -121,3 +121,14 @@ python tools\make_table.py results\*
 3. ❌ 只报最好的一组
 4. ❌ 用模型自动标注的数据当 GT 却不在报告里说明
 5. ❌ 修改 `metrics.py` 的打分逻辑而不通知全组
+
+## 8. 命名校准实验与指标修复通知
+
+成员 C 的提交修复两项评测错误：`evaluate()` 现在保留图片 ID，预测不能匹配另一张图的 GT；
+`run_eval.py --limit` 仅使用实际处理子集的 GT。评测定义仍为 VOC 全点插值 AP、IoU=0.5。
+合并后请全组重跑基线及本方案，旧版数字不能直接与新版比较；具体回归案例见
+`tests/test_calibration_fusion.py`。PR 说明同步列出此项变动供组内审核。
+
+校准和融合调参必须划分独立验证/测试图像，温度与工作点只在验证集选择。
+成员 C 的子集消融与全组全量主表分开报告；任何横向比较仍要求全部方法使用相同图片。
+操作命令与口径见 [MEMBER_C_EXPERIMENTS.md](MEMBER_C_EXPERIMENTS.md)。

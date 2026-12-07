@@ -132,7 +132,10 @@ def summarize(preds, gts, names, rare_labels=(), score_threshold=0.30):
     # Background boxes are separate; region rejection statistics are not AP.
     named = [p for p in preds if p["label"] != "unknown" and p["score"] >= score_threshold]
     known_gt = [gt for gt in gts if gt["label"] in known]
-    metrics = evaluate(named, known_gt, rare_labels=rare_labels)
+    # Keep the AP ground-truth denominator fixed across vocabulary sizes.
+    # Otherwise a small vocabulary can look better just by omitting hard classes.
+    metrics = evaluate(named, gts, rare_labels=rare_labels)
+    metrics["known_only_mAP"] = evaluate(named, known_gt, rare_labels=rare_labels)["mAP"]
     metrics.update(detection_counts(named, known_gt))
     gt_by_image = by_image(gts)
     cases = defaultdict(list)
