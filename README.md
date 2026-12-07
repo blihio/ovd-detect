@@ -62,6 +62,51 @@ python run_eval.py --data data/testset/annotations.json --mode full --out result
 
 ---
 
+## 本仓库实测部署流程（Windows + RTX 3060 6GB）
+
+> 组内已经踩过的坑都写在这里：torch 装错版本、HF 连不上、代理把国内镜像也带慢。
+> 完整命令见 `docs/DEPLOY.md`，一键脚本见 `scripts/`。
+
+```powershell
+# 1) 独立虚拟环境（不要污染系统 Python）
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -U pip -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 2) 装 CUDA 版 torch（PyPI 上 Windows 包是 CPU 版，必须走 pytorch 的源）
+#    国内可用镜像：https://mirrors.aliyun.com/pytorch-wheels/cu124/
+.\.venv\Scripts\python.exe -m pip install torch torchvision `
+    --index-url https://mirrors.aliyun.com/pytorch-wheels/cu124
+
+# 3) 其余依赖
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt `
+    -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 4) 权重统一放到项目内，方便打包给组员（data/ 不入库）
+$env:HF_ENDPOINT="https://hf-mirror.com"
+$env:HF_HOME="$PWD\data\hf-cache"
+.\.venv\Scripts\python.exe tools\download_models.py --models gdino,owlv2,clip,blip,sam
+
+# 5) 自检 + 单图推理
+.\.venv\Scripts\python.exe tests\smoke.py
+```
+
+验证 GPU：
+
+```powershell
+.\.venv\Scripts\python.exe -c "import torch;print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+> 踩坑记录：
+> 1. `pip install torch` 在 Windows 上默认装 **CPU 版**，`torch.cuda.is_available()`
+>    一定是 False；必须用 `--index-url` 指向 cu124 的轮子源。
+> 2. 系统代理（Clash 等）开着时，`pip`/`requests` 会把国内镜像也走代理，速度反而
+>    从 2MB/s 掉到 200KB/s。给命令显式 `NO_PROXY=*`，或用 `tools/fetch_file.py --no-proxy`。
+> 3. `huggingface_hub` 默认缓存在 `C:\Users\<用户>\.cache`，多用户/权限异常时会
+>    `PermissionError`；统一用 `HF_HOME` 指到 `data/hf-cache`。
+> 4. 单连接下载大文件容易中途卡死；`tools/fetch_parallel.py` 分段并发 + 断点续传。
+
+---
+
 ## 目录结构
 
 ```
@@ -75,20 +120,38 @@ ovd/
   pipeline.py        端到端编排，四种运行模式
   dataset.py         数据集读写
   visualize.py       结果可视化
+  proposals.py       类无关提议（G-DINO 通用框 / 选择性搜索 / SAM / 混合）★issue #5
+  models.py          本地模型目录解析（data/raw/models，离线可跑）
 
-run_eval.py          批量评测入口
+run_eval.py          批量评测入口（--device/--half/--max-side/--proposal-source）
 tools/
   prepare_images.py  网络图片批量整理（缩放/转 JPG/去重/重命名）
   convert_coco.py    COCO 标注 → 本项目格式
+  build_lvis_testset.py  从 LVIS 长尾子集构建临时评测集 ★issue #3/#5/#11
+  proposal_eval.py   提议召回率对比实验（召回/框数/耗时）★issue #5
+  failure_analysis.py 失败案例分类与可视化 ★issue #11
   make_table.py      实验结果汇总成 Markdown 表
+  make_compare.py    同一张图 × 四种模式的四联对比图
+  download_models.py 一键下载 HF 权重（含镜像与重试）
+  fetch_file.py      单文件断点续传下载
+  fetch_parallel.py  多连接分段下载（大文件提速 3~5 倍）
+  fetch_hf_repo.py   整个模型仓库抓到本地目录（绕开 hf 缓存与限流）
   build_ppt.py       生成汇报 PPT
   build_report_template.py  生成课程报告模板
   gen_issues.py      生成 GitHub issue 文件
   create_issues.py   用 gh CLI 批量创建 issue
+scripts/
+  setup_env.ps1      一键环境搭建（venv + CUDA torch + 依赖 + 权重 + 自检）★issue #1
+  run_baselines.ps1  基线复现与耗时标定 ★issue #3
+  run_proposal_study.ps1  提议召回率实验 ★issue #5
 tests/smoke.py       纯逻辑自测（无需模型）
 docs/
   DATA_GUIDE.md      数据采集与标注指南
   PLAN_48H.md        48 小时执行计划
+  TESTSET_LVIS.md    临时评测集（LVIS 长尾子集）说明
+  BASELINE_REPORT.md 基线结果与耗时标定 ★issue #3
+  PROPOSAL_STUDY.md  提议召回率分析与结论 ★issue #5
+  FAILURE_ANALYSIS.md 失败案例分析 ★issue #11
 ```
 
 ---
