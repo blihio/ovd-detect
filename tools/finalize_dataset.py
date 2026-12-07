@@ -36,6 +36,10 @@ def main():
     ap.add_argument("--drop", default="", help="逗号分隔的文件名")
     ap.add_argument("--keep", default="", help="只保留这些文件名（与 --drop 二选一）")
     ap.add_argument("--rare", default="", help="逗号分隔的稀有类别")
+    ap.add_argument("--min-score", type=float, default=0.0,
+                    help="草稿框最低分，低于此值丢弃")
+    ap.add_argument("--max-per-image", type=int, default=0,
+                    help="每张图最多保留几个框（0 表示不限，按分数取前 N）")
     ap.add_argument("--copy", action="store_true", default=True)
     ap.add_argument("--no-copy", dest="copy", action="store_false")
     args = ap.parse_args()
@@ -59,6 +63,10 @@ def main():
             dropped_files.append(iid)
             continue
         boxes = [a for a in payload["annotations"] if a["image_id"] == iid]
+        if args.min_score > 0:
+            boxes = [b for b in boxes if b.get("score", 1.0) >= args.min_score]
+        if args.max_per_image:
+            boxes = sorted(boxes, key=lambda b: -b.get("score", 1.0))[: args.max_per_image]
         if not boxes:
             dropped_empty.append(iid)
             continue

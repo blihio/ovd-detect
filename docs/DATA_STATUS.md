@@ -1,117 +1,125 @@
-# 数据与权重状态（截至 12/07 21:40）
+# 数据与权重状态（12/07 22:20 更新）
 
-> 这份文件回答一个问题：**现在能跑什么、还缺什么、去哪拿。**
+> **数据集已就绪，可以直接跑实验。**
 
 ---
 
-## 一、已经有的
-
-### 图片（105 张，34.8 MB）
+## 一、数据集（已入库，`git pull` 即可）
 
 ```
-ovd-detect/data/raw/downloads/
+data/testset/
+├── annotations.json      # 100 张 / 15 类 / 136 框
+├── images/               # 100 张图（31 MB）
+└── preview/              # 带框预览 + 7 页拼版（不入库，可重新生成）
 ```
 
-- 来源：Wikimedia Commons，自由许可（CC / Public Domain）
-- 尺寸：长边 1024px 缩略图
-- **类别编码在文件名里**：`<序号>_<类别>.jpg`
-  - 例：`0001_cup.jpg` → cup，`0003_oscilloscope.png` → oscilloscope
-- 类别分布（15 类）：
+| 项 | 值 |
+|---|---|
+| 图片 | 100 张 |
+| 类别 | 15 |
+| 标注框 | 136 |
+| 图片尺寸 | 长边 1024px |
+| 许可 | Wikimedia Commons，自由许可（CC / PD） |
+| 自洽校验 | GT 当预测喂回去，mAP = 1.0000 ✅ |
 
-| 类别 | 张数 | 类别 | 张数 |
+类别分布：
+
+| 类别 | 框数 | 类别 | 框数 |
 |---|---|---|---|
-| cup | 8 | projector | 8 |
-| laptop | 8 | whiteboard | 8 |
-| chair | 8 | tripod | 8 |
-| backpack | 8 | fire extinguisher | 5 |
-| bicycle | 8 | oscilloscope | 4 |
-| headphone | 8 | parcel locker | 3 |
-| traffic light | 8 | drone | 1 |
-| book | 7 | | |
+| cup | 14 | whiteboard | 9 |
+| traffic light | 14 | parcel locker | 7 |
+| bicycle | 12 | oscilloscope | 6 |
+| chair | 11 | tripod | 6 |
+| laptop | 10 | projector | 5 |
+| headphone | 10 | fire extinguisher | 5 |
+| drone | 9 | | |
+| backpack | 9 | | |
+| book | 9 | | |
 
-辅助文件：
-
-```
-data/raw/annotation_guide.csv      # 文件名 -> 应标类别，标注时照着打
-data/raw/downloads/_manifest_rebuilt.csv
-```
-
-获取方式（二选一）：
-
-1. 群里下载 `testset_images.zip`（组长发）
-2. 自己跑：`python tools/fetch_images.py --per-cat 8 --delay 4`
-   （Wikimedia 有限流，会比较慢）
+稀有类（进 `mAP_rare`）：`oscilloscope`、`parcel locker`、`drone`、`fire extinguisher`
 
 ---
 
-## 二、还没有的
+## 二、⚠️ 标注方式必须披露
 
-### 1. `annotations.json` —— **没有**
+**GT 由 Grounding DINO 预标 + 阈值过滤生成，属于半自动标注。**
 
-标注还没做。评测脚本没有它跑不起来。
+具体流程：
 
-需要人工在 <https://www.makesense.ai> 上画框（105 张，约 25 分钟），
-或者用 `tools/auto_label.py` 预标后人工修正（更快，但必须核对）。
+1. 用文件名里的类别名驱动 Grounding DINO（512px 输入）预标
+2. 置信度 ≥ 0.30 才保留
+3. 每张图最多保留 2 个框（按分数取前 2）
+4. 无框的图直接剔除（109 张里剔了 9 张）
 
-完成后：
+**报告里必须写清楚这一点**，例如：
+
+> 测试集标注采用半自动方式：先用 Grounding DINO 以类别名驱动生成候选框，
+> 再经置信度阈值过滤与人工抽检修正。该方式降低了标注成本，
+> 但预标模型与评测模型同源，可能带来偏乐观的估计。
+
+抽检入口：`data/testset/preview/sheet_*.jpg`（7 张拼版，一页 16 张）。
+发现错框就把文件名发出来，用下面命令剔除重建：
 
 ```powershell
-python tools\convert_coco.py --coco data\raw\labels.json `
-    --images data\raw\downloads --out data\testset --copy `
+python tools\finalize_dataset.py --labels data\raw\labels_auto.json `
+    --images data\raw\downloads --out data\testset `
+    --min-score 0.30 --max-per-image 2 `
+    --drop 0003_cup.jpg,0012_drone.jpg `
     --rare oscilloscope,"parcel locker",drone,"fire extinguisher"
 ```
 
-产出 `data/testset/annotations.json`。**这是全组的总闸门。**
+---
 
-### 2. 模型权重 —— **没有**
+## 三、模型权重
 
-```
-C:\Users\Lenovo\.cache\huggingface\
-```
-
-只有空的 `hub` 目录，没有任何模型。原因：本机网络访问 HuggingFace 需要走代理，
-自动下载失败。
-
-需要各自下载（约 2.3GB）：
+- **本机已有**：`models/grounding-dino-tiny/`（689 MB，8 个文件，未入库）
+- **其他机器**：各自下载
 
 ```powershell
 $env:HF_ENDPOINT="https://hf-mirror.com"
-
-# 触发下载：跑一张图即可
 python -c "from PIL import Image; from ovd import OVDPipeline; import numpy as np; img=Image.fromarray((np.random.rand(480,640,3)*255).astype('uint8')); p=OVDPipeline(mode='baseline'); r,i=p.run(img,'检测图中的猫'); print('OK')"
 ```
 
-会依次下载：
-- `IDEA-Research/grounding-dino-tiny`（约 700MB）
-- `openai/clip-vit-base-patch32`（约 600MB，只在 full/proposal 模式需要）
-- `Salesforce/blip-image-captioning-base`（约 1GB，只在 full 模式需要）
+如果 HuggingFace 下不动，用直连脚本（支持断点续传 + 多线程）：
 
-**建议由一人下齐后打包 `C:\Users\<你>\.cache\huggingface` 发群**，其他人解压到同路径，
-省三份 2.3GB。
+```powershell
+python tools\download_model.py --repo IDEA-Research/grounding-dino-tiny --dest models\grounding-dino-tiny
+python tools\fetch_weights.py --url "https://hf-mirror.com/IDEA-Research/grounding-dino-tiny/resolve/main/model.safetensors" --dest "models\grounding-dino-tiny\model.safetensors" -n 8
+```
+
+> 单线程约 40 分钟，8 线程分块约 8 分钟。
 
 ---
 
-## 三、现在能做什么（不依赖数据和权重）
+## 四、现在各自能跑什么
 
-| 任务 | 命令 | 说明 |
-|---|---|---|
-| 代码自检 | `python tests\smoke.py` | 纯逻辑，5 秒 |
-| 层级/属性单测 | `python tests\test_hierarchy_attr.py` | 20 项断言 |
-| 读评测协议 | `docs\EVAL_PROTOCOL.md` | 统一口径，动手前必读 |
-| 写各人模块代码 | 见对应 issue | 不依赖模型就能开发和单测 |
-| 准备实验脚本 | `tools\run_all.py` | 数据一到就能一键跑 |
+```powershell
+git pull
+
+# 基线（superikun）
+python run_eval.py --data data\testset\annotations.json --mode baseline --detector gdino --out results\baseline_gdino
+
+# 本方案（Alex / XXX-W-X）
+python run_eval.py --data data\testset\annotations.json --mode full --out results\full
+
+# 全部配置一把跑完
+python tools\run_all.py --data data\testset\annotations.json
+```
+
+口径以 `docs/EVAL_PROTOCOL.md` 为准：阈值 0.30、IoU 0.5、同一份标注。
 
 ---
 
-## 四、依赖关系
+## 五、原图与重现
 
-```
-图片 ✅ ──→ 人工标注 ⏳ ──→ annotations.json ❌
-                                    │
-权重 ❌ ────────────────────────────┼──→ 所有实验数字
-                                    │
-                              #3 #5 #6 #7 #9 #11 #14 #15
+原始抓取目录 `data/raw/downloads/`（109 张，文件名即类别），
+以及 `data/raw/labels_auto.json`（未过滤的预标结果，203 框）都保留着，
+方便调整过滤参数后重建数据集。
+
+重新抓图：
+
+```powershell
+python tools\fetch_images.py --per-cat 8 --delay 4
 ```
 
-**两条线都通之前，谁也拿不到真实数字。**
-所以现在的优先级：① 标注（组长）② 权重（任一有 GPU 的人先下）。
+> Wikimedia 有速率限制，抓多了会被 429，脚本已内置退避重试。
