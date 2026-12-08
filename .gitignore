@@ -33,3 +33,9 @@ results_table.md
 Thumbs.db
 desktop.ini
 *.log
+
+# 原始实验缓存留在本机；仓库只保留摘要和复现信息。
+docs/member_c_results/*
+!docs/member_c_results/closed_summary.md
+!docs/member_c_results/run_manifest.json
+!docs/member_c_results/environment-lock.txt
