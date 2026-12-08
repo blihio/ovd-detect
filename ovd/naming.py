@@ -30,8 +30,9 @@ class LexiconNamer:
     def __init__(self, names: Optional[Sequence[str]] = None,
                  model_id: str = "openai/clip-vit-base-patch32",
                  device: str = "auto", prompt_template: str = "a photo of a {}"):
+        from .models import resolve
         self.names = list(names) if names else lex.full_lexicon()
-        self.model_id = model_id
+        self.model_id = resolve("clip", model_id)
         self.device = device
         self.template = prompt_template
         self._loaded = False
@@ -131,7 +132,8 @@ class CaptionNamer:
 
     def __init__(self, model_id: str = "Salesforce/blip-image-captioning-base",
                  device: str = "auto"):
-        self.model_id = model_id
+        from .models import resolve
+        self.model_id = resolve("blip", model_id)
         self.device = device
         self._loaded = False
 
@@ -223,7 +225,9 @@ class ContextPrior:
     def narrow(self, image, keep_ratio: float = 0.5) -> Tuple[List[str], str]:
         """返回 (缩小后的词表, 依据说明)。"""
         if self.captioner is None:
-            self.captioner = CaptionNamer()
+            # 没有 caption 模型时不要偷偷去下载 BLIP：直接跳过先验，
+            # 让 --no-caption 的消融实验真正只改变「是否有生成式证据」。
+            return self.names, "无 caption 模型，跳过场景先验"
         cap = self.captioner.caption(image)
         scene = self._match_scene(cap)
         if scene is None:

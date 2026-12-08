@@ -1,10 +1,19 @@
 # 核心依赖（CPU 也能跑，GPU 更快）
 torch>=2.2
 torchvision>=0.17
-transformers>=4.40
+transformers>=4.40,<5          # 5.x 改了 Grounding DINO/OWLv2 的后处理接口
 numpy>=1.24
 Pillow>=10.0
-opencv-python>=4.8
+# 选择性搜索（issue #5 的经典提议对照）在 opencv-contrib 的 ximgproc 里，
+# 只装 opencv-python 会 AttributeError: module 'cv2' has no attribute 'ximgproc'
+opencv-contrib-python>=4.8
+tqdm>=4.65
 
-# 可选：实时开放词表检测（YOLOE / YOLO-World），不装也不影响 gdino/owlv2
-# ultralytics>=8.3.0
+# 下载与工具
+huggingface_hub>=0.23
+requests>=2.31
+
+# 可选：实时开放词表检测（YOLOE / YOLO-World）与闭集 YOLOv8 反例
+# pip install ultralytics
+# 可选：SAM 官方实现（自动掩码提议）；不装则回退到 transformers 的 mask-generation
+# pip install segment-anything
