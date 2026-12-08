@@ -45,11 +45,16 @@ class OVDPipeline:
         use_canon: bool = False,
         use_attr_gate: bool = False,
         attr_threshold: float = 0.50,
-        half: bool = False,
+half: bool = False,
         proposal_source: str = "gdino",
+        caption_batch_size: int = 4,
+        caption_limit: Optional[int] = None,
+        detector_short_side: Optional[int] = None,
     ):
         if mode not in MODES:
             raise ValueError(f"mode 必须是 {MODES} 之一")
+        if caption_limit is not None and caption_limit < 1:
+            raise ValueError("caption_limit 必须为正整数")
         self.mode = mode
         self.detector_name = "yolo" if mode == "closed" else detector
         self.device = device
@@ -64,6 +69,9 @@ class OVDPipeline:
         self.use_canon = use_canon
         self.use_attr_gate = use_attr_gate
         self.attr_threshold = attr_threshold
+        self.caption_batch_size = caption_batch_size
+        self.caption_limit = caption_limit
+        self.detector_short_side = detector_short_side
         self.lexicon_names = lexicon_names
         self._det = None
         self._generic = None
@@ -82,21 +90,21 @@ class OVDPipeline:
             self._det = build_detector(
                 self.detector_name, device=self.device,
                 box_threshold=self.box_threshold,
-                text_threshold=self.text_threshold, half=self.half)
+text_threshold=self.text_threshold, half=self.half,
+                max_side=self.detector_short_side)
         return self._det
 
     def _generic_detector(self):
-        """类无关提议用的检测器实例。
-
-        必须缓存：早期版本在这里每张图都 build 一次，导致权重被反复加载，
-        120 张图会慢到无法接受。
-        """
+        """复用无状态后端，给会修改类别配置的 YOLO 后端保留独立实例。"""
+        if self.detector_name in ("gdino", "owlv2"):
+            return self._detector()
         if self._generic is None:
             from .detectors import build_detector
             self._generic = build_detector(
                 self.detector_name, device=self.device,
                 box_threshold=self.box_threshold,
-                text_threshold=self.text_threshold, half=self.half)
+text_threshold=self.text_threshold, half=self.half,
+                max_side=self.detector_short_side)
         return self._generic
 
     def _proposals(self):
@@ -116,11 +124,7 @@ class OVDPipeline:
         return self._proposal_gen
 
     def _namer_obj(self, names: Sequence[str]):
-        """命名器按词表缓存。
-
-        上下文先验会按图缩小词表，因此这里必须检测词表是否变化；
-        变化时更新 names 并让文本嵌入重新计算，否则会一直沿用第一张图的词表。
-        """
+        """缓存基础词表嵌入，场景候选在检索排序前筛选。"""
         if self._namer is None:
             from .naming import LexiconNamer
             self._namer = LexiconNamer(names, device=self.device)
@@ -134,7 +138,7 @@ class OVDPipeline:
     def _captioner_obj(self):
         if self._captioner is None:
             from .naming import CaptionNamer
-            self._captioner = CaptionNamer(device=self.device)
+            self._captioner = CaptionNamer(device=self.device, batch_size=self.caption_batch_size)
         return self._captioner
 
     def _attr_obj(self):
@@ -181,7 +185,6 @@ class OVDPipeline:
             return dets, info
 
         # ---------- 词表（可能被上下文先验缩小） ----------
-        import os
         from . import lexicon as lex
         base_names = list(self.lexicon_names) if self.lexicon_names else lex.full_lexicon()
         names = base_names
@@ -189,8 +192,7 @@ class OVDPipeline:
             t = time.time()
             from .naming import ContextPrior
             if self._prior is None:
-                self._prior = ContextPrior(base_names, self._captioner_obj()
-                                           if self.use_caption else None)
+                self._prior = ContextPrior(base_names, self._captioner_obj())
             names, prior_reason = self._prior.narrow(image)
             timings["context_prior"] = time.time() - t
             info["context_prior"] = prior_reason
@@ -224,8 +226,8 @@ class OVDPipeline:
 
             # 词表检索命名
             t = time.time()
-            namer = self._namer_obj(names)
-            named = namer.name_boxes(image, all_boxes, topk=5)
+            namer = self._namer_obj(base_names)
+            named = namer.name_boxes(image, all_boxes, topk=5, candidates=names)
             timings["lexicon"] = time.time() - t
 
             lex_dets: List[Detection] = []
@@ -244,10 +246,20 @@ class OVDPipeline:
             # 生成式命名（可选）
             if self.mode == "full" and self.use_caption:
                 t = time.time()
-                caps = self._captioner_obj().caption_boxes(image, all_boxes)
-                cap_dets = self._captions_to_dets(all_boxes, caps, names)
+                caption_boxes = all_boxes
+                if self.caption_limit is not None:
+                    box_scores = {}
+                    for detection in [*det_dets, *proposals]:
+                        box = tuple(detection.box)
+                        box_scores[box] = max(detection.score, box_scores.get(box, 0.0))
+                    caption_boxes = sorted(all_boxes, key=lambda box: box_scores[tuple(box)],
+                                           reverse=True)[:self.caption_limit]
+                caps = self._captioner_obj().caption_boxes(image, caption_boxes)
+                cap_dets = self._captions_to_dets(caption_boxes, caps, base_names)
                 timings["caption"] = time.time() - t
                 info["num_caption_hits"] = len(cap_dets)
+                info["region_captions"] = [{"box": box, "caption": cap}
+                                           for box, cap in zip(caption_boxes, caps) if cap]
                 if cap_dets:
                     sources["caption"] = cap_dets
 
@@ -290,19 +302,14 @@ class OVDPipeline:
     @staticmethod
     def _captions_to_dets(boxes, caps, names, score: float = 0.62) -> List[Detection]:
         """把区域描述里的名词短语对齐到词表名字，生成 caption 证据源。"""
-        name_set = {n.lower(): n for n in names}
+        from .naming import match_phrases
+
         out: List[Detection] = []
         for box, cap in zip(boxes, caps):
-            if not cap:
-                continue
-            c = cap.lower()
-            hits = [orig for low, orig in name_set.items() if low in c]
-            if not hits:
-                continue
-            # 取最长的命中词，避免 "cup" 命中 "cupboard"
-            best = max(hits, key=len)
-            out.append(Detection(box=list(box), score=score, label=best,
-                                 source="caption", meta={"caption": cap}))
+            hits = match_phrases(cap, names)
+            if hits:
+                out.append(Detection(box=list(box), score=score, label=hits[0],
+                                     source="caption", meta={"caption": cap}))
         return out
 
 

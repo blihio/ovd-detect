@@ -15,7 +15,7 @@ python run_eval.py --data data/testset/annotations.json --mode full --no-prior -
 # 4) 只要闭集反例
 python run_eval.py --data data/testset/annotations.json --mode closed --detector yolo --out results/closed
 
-# 5) 先在小样本上自检（不下载大模型也能跑通流程）
+# 5) 先用少量图片检查模型推理和输出
 python run_eval.py --data data/testset/annotations.json --limit 3 --out results/smoke
 
 # 6) GPU + fp16 + 换提议源
@@ -62,6 +62,9 @@ def main():
                     choices=["categories", "generic"])
     ap.add_argument("--no-prior", action="store_true", help="关闭上下文先验（消融）")
     ap.add_argument("--no-caption", action="store_true", help="关闭生成式命名（消融）")
+    ap.add_argument("--caption-batch-size", type=int, default=4, help="BLIP 每批区域数")
+    ap.add_argument("--caption-limit", type=int, help="每图最多描述的区域数，默认全部")
+    ap.add_argument("--detector-short-side", type=int, help="Grounding DINO 推理短边")
     ap.add_argument("--canon", action="store_true",
                     help="开启同义词归并（issue #16），预测标签归一到规范名")
     ap.add_argument("--canon-gt", action="store_true",
@@ -85,9 +88,23 @@ def main():
     ap.add_argument("--min-votes", type=int, default=1,
                     help="融合时一个名字至少需要几个证据源支撑（2=拒绝孤证）")
     args = ap.parse_args()
+    for flag in ("caption_batch_size", "caption_limit", "detector_short_side"):
+        value = getattr(args, flag)
+        if value is not None and value < 1:
+            ap.error(f"--{flag.replace('_', '-')} 必须为正整数")
 
     root = os.path.dirname(os.path.abspath(args.data))
     images, anns, cats = dataset.load(args.data)
+
+    # 先按 --limit 收敛图片集合，并把 GT 一并裁剪。
+    # 否则 --limit 小样本评测时，分母里还含着未评测图片的 GT，mAP 会被压成接近 0。
+    img_ids = sorted(images)
+    if args.limit:
+        img_ids = img_ids[:args.limit]
+    evaluated_ids = set(img_ids)
+    anns = [a for a in anns if a["image_id"] in evaluated_ids]
+    gts = dataset.to_gt(anns)
+    rare = dataset.rare_labels(anns)
 
     if args.canon_gt:
         from ovd.hierarchy import canonicalize_annotations, canonical
@@ -100,11 +117,7 @@ def main():
         gts = dataset.to_gt(anns)
         rare = dataset.rare_labels(anns)
 
-    img_ids = sorted(images.keys())
-    if args.limit:
-        img_ids = img_ids[: args.limit]
-
-    # 缩放系数：图像按 max-side 缩小后，GT 框要同步缩放（否则全部 IoU=0）
+# 缩放系数：图像按 max-side 缩小后，GT 框要同步缩放（否则全部 IoU=0）
     scales = {}
     for iid in img_ids:
         meta = images[iid]
@@ -127,10 +140,13 @@ def main():
         reject_threshold=args.reject_threshold,
         use_canon=args.canon,
         use_attr_gate=args.attr_gate,
-        half=args.half,
+half=args.half,
         proposal_source=args.proposal_source,
         lexicon_names=cats if args.lexicon == "data" else None,
         min_votes=args.min_votes,
+        caption_batch_size=args.caption_batch_size,
+        caption_limit=args.caption_limit,
+        detector_short_side=args.detector_short_side,
     )
 
     from PIL import Image
@@ -189,9 +205,10 @@ def main():
         "metrics": {k: v for k, v in res.items() if k != "per_class"},
         "per_class": res["per_class"],
         "num_images": len(img_ids),
-        "avg_latency_s": avg_lat,
+"avg_latency_s": avg_lat,
         "p50_latency_s": p50_lat,
         "first_image_s": times[0] if times else None,
+        "total_inference_s": sum(times),
         "per_image": per_image_info,
         "predictions": preds,
     }
