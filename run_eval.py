@@ -65,6 +65,7 @@ def main():
     ap.add_argument("--caption-batch-size", type=int, default=4, help="BLIP 每批区域数")
     ap.add_argument("--caption-limit", type=int, help="每图最多描述的区域数，默认全部")
     ap.add_argument("--detector-short-side", type=int, help="Grounding DINO 推理短边")
+    ap.add_argument("--preprocess", action="store_true", help="开启图像增强预处理（消融）")
     ap.add_argument("--canon", action="store_true",
                     help="开启同义词归并（issue #16），预测标签归一到规范名")
     ap.add_argument("--canon-gt", action="store_true",
@@ -147,6 +148,7 @@ half=args.half,
         caption_batch_size=args.caption_batch_size,
         caption_limit=args.caption_limit,
         detector_short_side=args.detector_short_side,
+        preprocess=args.preprocess,
     )
 
     from PIL import Image

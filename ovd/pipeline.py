@@ -50,6 +50,7 @@ half: bool = False,
         caption_batch_size: int = 4,
         caption_limit: Optional[int] = None,
         detector_short_side: Optional[int] = None,
+        preprocess: bool = False,
     ):
         if mode not in MODES:
             raise ValueError(f"mode 必须是 {MODES} 之一")
@@ -72,6 +73,7 @@ half: bool = False,
         self.caption_batch_size = caption_batch_size
         self.caption_limit = caption_limit
         self.detector_short_side = detector_short_side
+        self.preprocess = preprocess
         self.lexicon_names = lexicon_names
         self._det = None
         self._generic = None
@@ -171,6 +173,13 @@ text_threshold=self.text_threshold, half=self.half,
         info: Dict = {"prompt": prompt, "mode": self.mode,
                       "parsed": [t.__dict__ for t in query.targets]}
         timings: Dict[str, float] = {}
+        if self.preprocess:
+            from .preprocess import preprocess_image
+
+            t = time.time()
+            image, operations = preprocess_image(image)
+            timings["preprocess"] = time.time() - t
+            info["preprocess"] = operations
 
         # ---------- 模式 1：闭集（反例） ----------
         if self.mode == "closed":
