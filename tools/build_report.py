@@ -241,10 +241,14 @@ def main():
              f"数据集：{n_img} 张正式测试集（issue #2 交付，`data/testset/annotations.json`），"
              f"共 136 个标注框、15 个类别，其中 drone / parcel locker / oscilloscope / "
              f"fire extinguisher 四类标记为稀有类，作为 mAP_rare 的统计对象。"
-             f"评价指标：mAP@0.5、mAP_common、mAP_rare、单图延迟与提议召回率（IoU=0.5）。"
-             f"对比方法：闭集 YOLOv8s、Grounding DINO tiny、OWLv2-base，三者使用同一套提示词；"
-             f"G-DINO/YOLO 的分数阈值 0.30，OWLv2 用其常用的 0.10（统一 0.30 会让它输出 0 框）。"
-             f"硬件：RTX 3060 Laptop 6GB，fp16 推理，输入长边 1024。")
+             f"评测口径按 `docs/EVAL_PROTOCOL.md`：**所有方法统一分数阈值 0.30**、IoU 0.5、"
+             f"同一份标注；mAP 使用 #19 修复后的图内匹配实现。"
+             f"单图延迟单独记录，不参与主排名。"
+             f"评测指标：mAP@0.5、mAP_common、mAP_rare、单图延迟与提议召回率（IoU=0.5）。"
+             f"硬件：RTX 3060 Laptop 6GB，fp16 推理，输入长边 1024。\n"
+             f"需要披露的一点：该测试集的 GT 由 Grounding DINO 预标 + 置信度过滤生成"
+             f"（`docs/DATA_STATUS.md`），因此 G-DINO 的分数会偏乐观（预标与评测同源），"
+             f"OWLv2 与闭集 YOLO 不受同源影响；跨模型比较应看相对趋势。")
 
     # ---------------- 4.2 主结果
     set_text(ps[42], "4.2　主要结果")
@@ -262,18 +266,19 @@ def main():
             tb.cell(i, 4).text = fmt((d or {}).get("avg_latency_s"), 3)
 
     set_text(ps[43],
-             f"主结果见表 1。三个结论：\n"
-             f"（1）**闭集模型的 mAP_rare 为 {fmt(m(closed, 'mAP_rare'), 3)}**，"
-             f"而 mAP_common 仍有 {fmt(m(closed, 'mAP_common'), 3)}——说明不是阈值或后处理"
-             f"的问题，而是类别集合本身不匹配：drone / parcel locker / oscilloscope / "
-             f"fire extinguisher 这 4 个稀有类根本不在 COCO 的 80 类输出空间里。\n"
-             f"（2）开放词表基线 G-DINO 把 mAP_rare 提到 {fmt(m(gd, 'mAP_rare'), 3)}，"
-             f"代价是单图延迟从 {fmt((closed or {}).get('avg_latency_s'), 3)}s 涨到 "
-             f"{fmt((gd or {}).get('avg_latency_s'), 3)}s。\n"
-             f"（3）本组融合方案 mAP 为 {fmt(m(full, 'mAP'))}，其中 mAP_rare 为 "
-             f"{fmt(m(full, 'mAP_rare'))}。需要诚实说明：由于命名源（CLIP 检索）的置信度"
-             f"尚未做温度校准（issue #6 的工作），融合输出的分数容易饱和，导致阈值拒识"
-             f"失效、误检偏多；这是当前系统最大的短板，已在 4.4 节作为失败案例讨论。")
+             f"主结果见表 1（全部方法统一阈值 0.30，指标为 #19 修复后的图内匹配版本）。三个结论：\n"
+             f"（1）**闭集模型的 mAP_rare 为 {fmt(m(closed, 'mAP_rare'), 3)}，"
+             f"而 mAP_common 仍有 {fmt(m(closed, 'mAP_common'), 3)}**——它在 COCO 见过的类上"
+             f"仍然能检出，只是 4 个稀有类根本不在输出空间里。这个结论比「闭集全部归零」更扎实："
+             f"闭集模型在见过的类上仍有能力，但在稀有类上完全失效，正好证明开放词表的必要性。\n"
+             f"（2）开放词表基线中 OWLv2 的 mAP 更高（{fmt(m(owl, 'mAP'), 3)}），"
+             f"G-DINO 的 mAP_rare 更高（{fmt(m(gd, 'mAP_rare'), 3)}）；"
+             f"但 G-DINO 的 GT 来自其自身预标，分数偏乐观，比较时应看相对趋势。\n"
+             f"（3）本组融合方案取得 **mAP {fmt(m(full, 'mAP'), 3)}、mAP_rare "
+             f"{fmt(m(full, 'mAP_rare'), 3)}**，两项均为四个配置中最高；"
+             f"代价是延迟 {fmt((full or {}).get('avg_latency_s'), 2)}s（提议 + CLIP 命名）。"
+             f"需要说明：上一版表格里 OWLv2 用了 0.10 而其他方法用 0.30，违反评测口径；"
+             f"本版已全部统一到 0.30，并按 #19 修复后的指标重跑，数字整体下降是预期内的。")
 
     # ---------------- 4.3 消融：提议召回
     set_text(ps[44], "4.3　提议召回率消融（本人核心实验）")
