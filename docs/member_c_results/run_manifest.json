@@ -1,0 +1,74 @@
+{
+  "started_utc": "2026-12-08T12:40:44.152461+00:00",
+  "identity": {
+    "data_sha256": "e03a7b56bfd1ea1d1e375ae0d06f92f34882d22112f3699bdca6f5277a122f70",
+    "model_root": "D:\\Codex\\ovd-detect\\models",
+    "sources": {
+      "ovd\\__init__.py": "6085da25423c2dcf5424092511d331dce1853315afed7aa93b0df77e630c153d",
+      "ovd\\attributes.py": "f230c64faceb9f12fbb61c9a3c032b40c157917e1f94cee0f9b2b40144b2c909",
+      "ovd\\calibration.py": "e931ad3b0a8d87e1a1d732df4632fd13f023861d8d3d0586b63c23c3c3f52162",
+      "ovd\\dataset.py": "989978ffa7c4d0532537c7d30302824cda2452494c90e2d96a3fc214c777abed",
+      "ovd\\detectors.py": "da6f4d2026c68c2827b64fef80d10dd0816dbe3bfe7f9c25ddde759adf3083a2",
+      "ovd\\experiments.py": "bd8a86a394616ed3762b31687d620bc0b2dace7bd2c1b585d54d5547007bc039",
+      "ovd\\fusion.py": "5f33a6b00ad4bd2319a6abab75834c5f3071f190669f7d32a2c2c98778158b53",
+      "ovd\\hierarchy.py": "aee1d49c6f84cfa797cb08b17049bb47799dd290ec7ccc8bbaf599987a00b076",
+      "ovd\\lexicon.py": "2fbe55cf9abc3f0179118e60f64786c6d167e3d8c3d5f7157069762488b24e82",
+      "ovd\\metrics.py": "33ebd0eaa354d34fb69aca7be0bbdf39d400a6af388b42ac2a2b9852e9121f34",
+      "ovd\\models.py": "fba3ade9c84a040194fe067ac2c4e9bf2a30487fc53017739923d2c07622141c",
+      "ovd\\naming.py": "ca68a937e046f6d6e2f0ab09bbf2e130ccd8a7b6bcd224bd43807783c82541cd",
+      "ovd\\pipeline.py": "8c98f3f61851af25bf302f5683b5f517b25676f3694305f909d2dafa2ab3cb7c",
+      "ovd\\preprocess.py": "d45c436ceae2344c28f514f94af330931d8e401722c785ebd89552aa00ebe0b7",
+      "ovd\\prompt_parser.py": "86c0648d62615c8ba5db3c290d217d814e78f87e3af33e35b132ddf48b271c43",
+      "ovd\\proposals.py": "0cdf033624fda526c465ae1c3e17d31c9636aeea147af608abdd95cc5501889a",
+      "ovd\\visualize.py": "b8d5c5d80dbbbc899c9732fe3247d9d8b1c0870284ffa9307c7517afabec560f",
+      "run_eval.py": "f9df65fe1d33f8a14544d696d5b4f6c9873f62b3ed467325d00c07d44cb43795",
+      "tools\\tune_naming_fusion.py": "40405e420a9bd5d7868e5dc30612d418e84694398988d79a93ebdffe08821ada",
+      "tools\\run_member_c.py": "d55acd6f4e0179cd6ee8127f20ce6d903594721492e384a6fac88c224e0d5096"
+    },
+    "half": true,
+    "detector_short_side": 512,
+    "caption_batch_size": 4,
+    "proposal_source": "gdino",
+    "seed": 42,
+    "unknown_labels": [
+      "bicycle",
+      "fire extinguisher"
+    ]
+  },
+  "base_commit": "cbe04f25dd58bfa0dbb38e094a85772ab46d9026",
+  "local_raw_results": "D:\\Codex\\ovd-detect\\results\\member_c_integrated_20261208",
+  "models": {
+    "blip-image-captioning-base": {
+      "repo": "Salesforce/blip-image-captioning-base",
+      "revision": "82a37760796d32b1411fe092ab5d4e227313294b",
+      "weight_sha256": {
+        "pytorch_model.bin": "d6638651a5526cc2ede56f2b5104d6851b0755816d220e5e046870430180c767"
+      }
+    },
+    "clip-vit-base-patch32": {
+      "repo": "openai/clip-vit-base-patch32",
+      "revision": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+      "weight_sha256": {
+        "pytorch_model.bin": "a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f"
+      }
+    },
+    "grounding-dino-tiny": {
+      "repo": "IDEA-Research/grounding-dino-tiny",
+      "revision": "a2bb814dd30d776dcf7e30523b00659f4f141c71",
+      "weight_sha256": {
+        "model.safetensors": "1a2412ef99bd74bcd3c2a246fa1e48581f8889a1300c9051974741314fc042f3"
+      }
+    }
+  },
+  "result_sha256": {
+    "all100_baseline\\result.json": "1629f6bdac0121b294abc0eabfb73971ed0b7dd49ad996facc20b1050f77bb6e",
+    "all100_full\\result.json": "801329bda2f28d6baa2be9148e9c23538775f9f5bddedb7d2be1f0f8aac3fee4",
+    "calibrated_selfcheck\\result.json": "693fad27cc07bc5c1c9522880f7399d95423ffdd20431fb06ab53a468de8bf7c",
+    "closed_test\\result.json": "d87b2fac9269542ad900706d18804dc2f50499aa260fb063c34996fd811cd95c",
+    "closed_validation\\result.json": "7be4b1a68158821b58f51325b702e7bb31929d7c81fd1900fb2cfc26bd05d6eb",
+    "open_test\\result.json": "2dab79d28e9bb4549eeadc39a84a862ca06a257859f16ceab5dca2ef4eee2121",
+    "open_validation\\result.json": "bcd480d28c4adcf5ae91a0eb32543f448854bcdcda889c09c418d1bb9c8f7c7a",
+    "selfcheck\\result.json": "b91d1140dce73b23e6424fe367d1cf67b1d67f5801cc11504fcc2ed596bb8249"
+  },
+  "source_data_sha256_verified": true
+}

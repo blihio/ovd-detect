@@ -212,3 +212,14 @@ docs/
 ## 许可
 
 仅供课程学习使用。第三方模型权重遵循其各自许可（Grounding DINO、OWLv2 等）。
+
+## 成员 C：校准与融合实验
+
+命名分数可选择原 margin 或完整词表 softmax；验证集拟合的温度文件绑定模型、
+文本模板和有序词表。融合支持 `noisy_or` / `max` / `weighted_mean`。
+原有 `--half`、`--lexicon data/full`、`--proposal-source`、`--preprocess` 和批量 caption 接口保留。
+自定义词表使用单独的 `--lexicon-file`，完整证据缓存使用 `--save-evidence`。
+
+实验方法与复现命令见 [MEMBER_C_EXPERIMENTS.md](docs/MEMBER_C_EXPERIMENTS.md)，
+最新实测小表见 [closed_summary.md](docs/member_c_results/closed_summary.md)。
+原始实验缓存保留在本机，仓库只存小型摘要和复现清单。

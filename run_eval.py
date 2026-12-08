@@ -88,6 +88,13 @@ def main():
                          "full=用 ovd/lexicon.py 的全量词表（更开放，噪声更大）")
     ap.add_argument("--min-votes", type=int, default=1,
                     help="融合时一个名字至少需要几个证据源支撑（2=拒绝孤证）")
+    ap.add_argument("--lexicon-file", help="自定义候选词表，每行一个名称；覆盖 --lexicon")
+    ap.add_argument("--fusion-strategy", choices=["noisy_or", "max", "weighted_mean"], default="noisy_or")
+    ap.add_argument("--agreement-bonus", type=float, default=0.15)
+    ap.add_argument("--naming-confidence", choices=["margin", "softmax"], default="margin")
+    ap.add_argument("--calibration", help="验证集拟合的温度文件；须配合 softmax")
+    ap.add_argument("--save-evidence", action="store_true", help="保存完整区域 logits，用于离线校准")
+    ap.add_argument("--disable-source", action="append", default=[], choices=["detector", "lexicon", "caption"])
     args = ap.parse_args()
     for flag in ("caption_batch_size", "caption_limit", "detector_short_side"):
         value = getattr(args, flag)
@@ -96,6 +103,12 @@ def main():
 
     root = os.path.dirname(os.path.abspath(args.data))
     images, anns, cats = dataset.load(args.data)
+    names = cats if args.lexicon == "data" else None
+    if args.lexicon_file:
+        with open(args.lexicon_file, encoding="utf-8-sig") as f:
+            names = list(dict.fromkeys(line.strip().lower() for line in f if line.strip()))
+        if len(names) < 2:
+            ap.error("--lexicon-file 至少需要两个不同名称")
 
     # 先按 --limit 收敛图片集合，并把 GT 一并裁剪。
     # 否则 --limit 小样本评测时，分母里还含着未评测图片的 GT，mAP 会被压成接近 0。
@@ -141,24 +154,35 @@ def main():
         reject_threshold=args.reject_threshold,
         use_canon=args.canon,
         use_attr_gate=args.attr_gate,
-half=args.half,
+        half=args.half,
         proposal_source=args.proposal_source,
-        lexicon_names=cats if args.lexicon == "data" else None,
+        lexicon_names=names,
         min_votes=args.min_votes,
         caption_batch_size=args.caption_batch_size,
         caption_limit=args.caption_limit,
         detector_short_side=args.detector_short_side,
         preprocess=args.preprocess,
+        fusion_strategy=args.fusion_strategy,
+        agreement_bonus=args.agreement_bonus,
+        naming_confidence=args.naming_confidence,
+        calibration_path=args.calibration,
+        save_evidence=args.save_evidence,
+        disabled_sources=args.disable_source,
     )
 
     from PIL import Image
     preds: List[Dict] = []
     times: List[float] = []
     per_image_info = []
+    rejected = []
+    import torch
+    cuda = torch.cuda.is_available() and args.device != "cpu"
+    if cuda:
+        torch.cuda.reset_peak_memory_stats()
 
     for i, iid in enumerate(img_ids, 1):
         path = dataset.image_path(root, images[iid])
-        image = Image.open(path).convert("RGB")
+        image = dataset.open_rgb(path)
         s = scales.get(iid, 1.0)
         if s < 1.0:
             image = image.resize((max(1, int(image.width * s)),
@@ -167,12 +191,16 @@ half=args.half,
         prompt = build_prompt(cats, args.prompt_style)
         t = time.time()
         dets, info = pipe.run(image, prompt)
+        if cuda:
+            torch.cuda.synchronize()
         dt = time.time() - t
         times.append(dt)
         per_image_info.append({"image_id": iid, **info})
 
         for d in dets:
             if d.label == "unknown":
+                rejected.append({"image_id": iid, "box": d.xyxy(), "score": float(d.score),
+                                 "label": d.label, "meta": d.meta})
                 continue
             if d.score < args.score_threshold:
                 continue
@@ -207,12 +235,17 @@ half=args.half,
         "metrics": {k: v for k, v in res.items() if k != "per_class"},
         "per_class": res["per_class"],
         "num_images": len(img_ids),
-"avg_latency_s": avg_lat,
+        "image_ids": img_ids,
+        "avg_latency_s": avg_lat,
+        "warm_avg_latency_s": avg_lat,
+        "cuda_peak_allocated_mib": torch.cuda.max_memory_allocated() / 2**20 if cuda else None,
+        "cuda_peak_reserved_mib": torch.cuda.max_memory_reserved() / 2**20 if cuda else None,
         "p50_latency_s": p50_lat,
         "first_image_s": times[0] if times else None,
         "total_inference_s": sum(times),
         "per_image": per_image_info,
         "predictions": preds,
+        "rejected": rejected,
     }
     with open(os.path.join(args.out, "result.json"), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)

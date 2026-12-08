@@ -11,16 +11,15 @@
 
     P(成立) = 1 - Π_s (1 - p_s)
 
-相比取最大值或加权平均，noisy-OR 有三个好处：
-  1) 单一源高分不会立刻拍板，需多源共同支撑；
-  2) 多源弱证据可以互补叠加（检索 + 描述 + 上下文一起命中）；
-  3) 天然给出可校准的概率，便于开放集阈值拒识。
+noisy-OR 能叠加多源弱证据，但单源高分仍可主导输出；各源相关、分数未经
+校准时，融合结果只是分数，不能直接解释为正确率。工作点必须由验证集选择。
 
 同时提供源一致性计数 source_votes，用于"证据充分性"判断。
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from copy import deepcopy
 from typing import Dict, Iterable, List, Optional, Sequence
 
 import numpy as np
@@ -155,14 +154,17 @@ def reject_unknown(
     返回的 Detection.label 会被改写为 "unknown"，并保留原因，便于报告里
     展示"模型知道自己不知道"。
     """
+    if not np.isfinite(threshold) or not 0 <= threshold <= 1 or min_votes < 1:
+        raise ValueError("invalid rejection threshold or vote count")
     out = []
     for d in dets:
+        d = Detection(d.xyxy(), float(d.score), d.label, d.source, deepcopy(d.meta))
         votes = d.meta.get("votes", 1)
         if d.score < threshold or votes < min_votes:
             d.meta["reason"] = (f"score={d.score:.3f}<{threshold}"
                                 if d.score < threshold
                                 else f"votes={votes}<{min_votes}")
-            d.meta["original_label"] = d.label
+            d.meta.setdefault("original_label", d.label)
             d.label = "unknown"
         out.append(d)
     return out
@@ -174,6 +176,7 @@ def fuse_regions(
     agreement_bonus: float = 0.15,
     min_votes_for_named: int = 1,
     source_weights: Optional[Dict[str, float]] = None,
+    strategy: str = "noisy_or",
 ) -> List[Detection]:
     """区域优先融合（推荐用于开放词表）。
 
@@ -196,12 +199,21 @@ def fuse_regions(
       2) 乘法一致性增益让"多源共同支撑"获得额外加分，符合"孤证不立"。
     更严谨的做法是各源分别做温度缩放/等渗回归校准，可作为报告的改进点。
     """
+    if strategy not in ("noisy_or", "max", "weighted_mean"):
+        raise ValueError("strategy must be noisy_or, max or weighted_mean")
+    if not 0 <= agreement_bonus <= 1 or not 0 < iou_thr <= 1 or min_votes_for_named < 1:
+        raise ValueError("invalid fusion threshold, bonus or vote count")
+    source_weights = source_weights or {}
+    if any(not np.isfinite(w) or not 0 <= w <= 1 for w in source_weights.values()):
+        raise ValueError("source weights must be finite and in [0, 1]")
+    if any(not np.isfinite(d.score) or not 0 <= d.score <= 1 for d in dets):
+        raise ValueError("fusion inputs must have finite scores in [0, 1]")
     if not dets:
         return []
 
-    source_weights = source_weights or {}
     # 1) 聚类
-    ordered = sorted(dets, key=lambda d: -d.score)
+    ordered = sorted((d for d in dets if source_weights.get(d.source or "anon", 1.0) > 0),
+                     key=lambda d: -d.score)
     clusters: List[List[Detection]] = []
     for d in ordered:
         placed = False
@@ -218,31 +230,48 @@ def fuse_regions(
         # 2) 簇内按名字聚合证据（每源每名只取最高分，并乘源权重）
         per_label: Dict[str, Dict[str, float]] = {}
         for d in cl:
-            per_label.setdefault(d.label, {})
             s = d.source or "anon"
             w = source_weights.get(s, 1.0)
+            if w == 0:
+                continue
+            per_label.setdefault(d.label, {})
             v = min(1.0, d.score * w)
             per_label[d.label][s] = max(per_label[d.label].get(s, 0.0), v)
 
         scored = []
         for lab, src_scores in per_label.items():
             probs = [min(1 - 1e-6, max(0.0, v)) for v in src_scores.values()]
-            p = 1.0 - float(np.prod([1.0 - x for x in probs]))
+            if strategy == "noisy_or":
+                p = 1.0 - float(np.prod([1.0 - x for x in probs]))
+            elif strategy == "max":
+                p = max(src_scores.values())
+            else:
+                # src_scores stores w_s * p_s. Normalize once by sum(w_s).
+                p = sum(src_scores.values()) / sum(source_weights.get(s, 1.0) for s in src_scores)
             p = min(1.0, p * (1.0 + agreement_bonus * max(0, len(src_scores) - 1)))
             scored.append((p, lab, src_scores))
         scored.sort(key=lambda x: -x[0])
+        if not scored:
+            continue
         p, lab, src_scores = scored[0]
 
-        # 3) 融合框：簇内按分数加权
-        ws = np.array([max(1e-6, d.score) for d in cl])
-        boxes = np.array([d.xyxy() for d in cl])
+        # One box per supporting source. Duplicate or competing names must not
+        # move the winning object's coordinates or inflate its vote count.
+        supporters = {}
+        for d in cl:
+            s = d.source or "anon"
+            if d.label == lab and s in src_scores:
+                if s not in supporters or d.score > supporters[s].score:
+                    supporters[s] = d
+        ws = np.array([max(1e-6, src_scores[s]) for s in supporters])
+        boxes = np.array([d.xyxy() for d in supporters.values()])
         fused_box = (boxes * ws[:, None]).sum(0) / ws.sum()
 
         votes = len(src_scores)
         det = Detection(box=fused_box.tolist(), score=p, label=lab, source="fused",
                         meta={"votes": votes, "sources": list(src_scores),
                               "raw": {k: float(v) for k, v in src_scores.items()},
-                              "n_cluster": len(cl)})
+                              "n_cluster": len(cl), "strategy": strategy})
         if votes < min_votes_for_named:
             det.meta["original_label"] = lab
             det.meta["reason"] = f"votes={votes}<{min_votes_for_named}"
