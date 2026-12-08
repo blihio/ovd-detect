@@ -4,6 +4,13 @@
 覆盖：提示词解析 / AP 计算 / 区域融合 / 词表与拒识
 输出写入 tests/smoke_out.txt（UTF-8），便于在 Windows 控制台下查看。
 """
+
+try:
+    import sys as _sys
+    _sys.stdout.reconfigure(errors='replace')
+except Exception:
+    pass
+
 import os
 import sys
 
@@ -117,7 +124,7 @@ assert len(full) == len(set(full)), "词表有重复"
 log("   [通过] 无重复，合并正常")
 
 log("\n" + "=" * 60)
-log("全部纯逻辑自测通过 ✅")
+log("全部纯逻辑自测通过 [OK]")
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        "smoke_out.txt"), "w", encoding="utf-8") as f:
