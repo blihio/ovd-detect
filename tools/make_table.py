@@ -31,16 +31,23 @@ def main(patterns):
             })
 
     rows.sort(key=lambda r: -r["mAP"])
+
+    # 相对 full 的 ΔmAP，直接对应 PPT 第 13 页消融表的「ΔmAP」列
+    base = next((r["mAP"] for r in rows if r["run"] == "full"), None)
+
     head = ("| 配置 | mode | 检测器 | 先验 | 生成式 | mAP | mAP_common "
-            "| mAP_rare | 图像数 | 延迟(s) |")
-    sep = "|---|---|---|---|---|---|---|---|---|---|"
+            "| mAP_rare | ΔmAP | 图像数 | 延迟(s) |")
+    sep = "|---|---|---|---|---|---|---|---|---|---|---|"
     lines = [head, sep]
     for r in rows:
+        delta = "—"
+        if base is not None and r["run"] != "full":
+            delta = f"{r['mAP'] - base:+.4f}"
         lines.append(
             f"| {r['run']} | {r['mode']} | {r['detector']} | "
             f"{'Y' if r['prior'] else 'N'} | {'Y' if r['caption'] else 'N'} | "
             f"{r['mAP']:.4f} | {r['common']:.4f} | {r['rare']:.4f} | "
-            f"{r['n']} | {r['lat']:.3f} |")
+            f"{delta} | {r['n']} | {r['lat']:.3f} |")
 
     out = "\n".join(lines)
     print(out)

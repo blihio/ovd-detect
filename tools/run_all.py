@@ -21,9 +21,11 @@ RUNS = [
     ("baseline_owlv2",  ["--mode", "baseline", "--detector", "owlv2"]),
     ("proposal",        ["--mode", "proposal"]),
     ("full",            ["--mode", "full"]),
-    ("ablate_noprior",  ["--mode", "full", "--no-prior"]),
+    # 以下五行对应 PPT 第 13 页消融表
     ("ablate_nocaption", ["--mode", "full", "--no-caption"]),
-    ("ablate_canon",    ["--mode", "full", "--canon", "--canon-gt"]),
+    ("ablate_noprior",  ["--mode", "full", "--no-prior"]),
+    ("add_canon",       ["--mode", "full", "--canon", "--canon-gt"]),
+    ("add_preprocess",  ["--mode", "full", "--preprocess"]),
 ]
 
 
